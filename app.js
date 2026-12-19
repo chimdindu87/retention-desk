@@ -1,0 +1,305 @@
+/* Retention Desk: generated from the canvas source. Do not edit by hand. */
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { theme:'light', screen:'queue', seg:'All segments', type:'All client types', band:-1, sort:'risk', page:0, lostPage:0, sel:null, q:'', chat:false, draft:'', msgs:[], cases:{}, picked:{}, statusF:'all', per:12, role:'lead', fOutcome:'', fErr:'', fMine:false, fNext:'', fNote:'', view:null, range:'all', n:120, minAum:0, minProb:0 }; this.M = null; try { const sv = JSON.parse(localStorage.getItem('rd-public-cases') || 'null'); if (sv && typeof sv === 'object') this.state.cases = sv; } catch (e) {} }
+  persist(cs){ try { localStorage.setItem('rd-public-cases', JSON.stringify(cs)); } catch (e) {} return cs; }
+  componentDidMount(){
+    Promise.resolve(window.RD_DATA).then(d => { this.M = this.prep(d); this.forceUpdate(); });
+  }
+  prep(d){
+    const L = d.lookups, asof = new Date((d.meta.asOf || '2026-11-02') + 'T00:00:00Z');
+    const RT = d.riskTable, B = RT.bands;
+    const bandIdx = v => { let i = 0; B.forEach((x, k) => { if (v >= x) i = k; }); return i; };
+    const prob = (age, aum) => RT.table[RT.labels[bandIdx(aum)]].p[Math.min(4, Math.floor(age / 30))];
+    const C = d.clients.map(a => { const age = Math.round((asof - new Date(a[6] + 'T00:00:00Z')) / 864e5); const o = { id:a[0], name:a[1], seg:L['Market Segment'][a[2]], type:L['Client Type'][a[3]], aum:a[4], att:a[5], join:a[6], attr:a[7], eng:L['Engagement'][a[8]], touch:L['Last Touch Point'][a[9]], outflow:L['Money Outflow'][a[10]], offer:L['Retention Offer'][a[11]], npsType:L['NPS Type'][a[12]], npsScore:a[13], wallet:L['Wallet Income Indicator'][a[14]], appRate:a[15], appAmt:a[16], income:a[17], advisor:a[18], tenure:a[19], lost:a[20], age }; o.ab = bandIdx(a[4]); o.prob = o.att ? null : prob(age, a[4]); return o; });
+    const byId = {}; C.forEach(c => byId[c.id] = c);
+    const win = C.filter(c => !c.att && c.age < 120);
+    const months = d.months.slice();
+    const series = months.map(m => { const [y, mm] = m.split('-').map(Number); let e = new Date(Date.UTC(y, mm, 0)); if (e > asof) e = asof; const es = e.toISOString().slice(0,10); let n = 0, aum = 0; C.forEach(c => { if (c.join <= es && (!c.attr || c.attr > es) && !(c.att && !c.attr) && (e - new Date(c.join + 'T00:00:00Z')) / 864e5 < 120) { n++; aum += c.aum; } }); const mon = d.monthly.find(x => x.m === m); return { m, n, aum, joins: mon.joins, attr: mon.attr }; });
+    return { d, C, byId, win, series, RT };
+  }
+  renderVals() {
+    const st = this.state, dark = st.theme === 'dark';
+    const TD = { bg:'#0D131B', side:'#0A1017', sideLine:'#1C2633', panel:'#141C26', panel2:'#0F1620', head:'#111923', line:'#222D3B', text:'#E6EBF2', body:'#C3CDD9', muted:'#9AA7B8', faint:'#7F8B9C', track:'#222D3B', amber:'#E3A33B', amberBd:'#E3A33B', amberText:'#F5C46E', amberBg:'transparent', medBd:'#3B2B14', medBg:'#3B2B14', medFg:'#F5B862', medBar:'#F0AE4E', hiBg:'#CC5A16', hiFg:'#FFFFFF', lowBg:'#1B2633', onAmber:'#1A0E05', red:'#CC5A16', redText:'#F08FA6', onRed:'#FFFFFF', redBg:'#3A1622', peak:'#6E7D91', green:'#3DAE73', greenText:'#7BD6A4', primary:'#5B8BC4', onPrimary:'#06121F', blue:'#5B8BC4', blueText:'#8FB4DE', blueLine:'#26405F', link:'#8FB4DE', badgeBg:'#3A2E14', badgeFg:'#F5C46E', avatar:'#26405F', note:'#1A2533', neutral:'#3A4757', navActive:'#1B2633', chipBg:'#1B2633', rowSel:'#18222E', areaFill:'#5B8BC4', areaOp:'0.16' };
+    const TL = { bg:'#F2F3F5', side:'#FFFFFF', sideLine:'#DDE0E5', panel:'#FFFFFF', panel2:'#F7F8FA', head:'#F7F8FA', line:'#DDE0E5', text:'#172730', body:'#172730', muted:'#53636D', faint:'#53636D', track:'#E8EAEE', amber:'#B97D12', amberBd:'#E6C47A', amberText:'#794C0D', amberBg:'#FFF0CD', medBd:'#FFE7D6', medBg:'#FFE7D6', medFg:'#A63F0A', medBar:'#D46A28', hiBg:'#9C2F50', hiFg:'#FFFFFF', lowBg:'#EEF0F3', onAmber:'#FFFFFF', red:'#9C2F50', redText:'#9C2F50', onRed:'#FFFFFF', redBg:'#F6E4EA', peak:'#7F8A98', green:'#266650', greenText:'#266650', primary:'#2F6FBF', onPrimary:'#FFFFFF', blue:'#2F6FBF', blueText:'#1F5598', blueLine:'#BFD3EE', link:'#1F5598', badgeBg:'#FFF0CD', badgeFg:'#794C0D', avatar:'#DCE7F6', note:'#F7F8FA', neutral:'#C3C9D1', navActive:'#EEF3FA', chipBg:'#F7F8FA', rowSel:'#EEF3FA', areaFill:'#DCE7F6', areaOp:'1' };
+    const ACC = ['amber', 'amberBd', 'amberText', 'red', 'redText', 'onRed', 'hiBg', 'hiFg', 'medBd', 'medBg', 'medFg', 'medBar', 'green', 'greenText', 'primary', 'onPrimary', 'blue', 'blueText', 'link', 'areaFill', 'areaOp'];
+    const TLx = Object.assign({}, TL); ACC.forEach(k => { TLx[k] = TD[k]; });
+    Object.assign(TLx, { red:'#CC5A16', onRed:'#FFFFFF', hiBg:'#CC5A16', hiFg:'#FFFFFF', medBg:'#FFEFD6', medBd:'#FFEFD6', medFg:'#B35E00', medBar:'#F0AE4E', amberText:'#C95A0E', amberBd:'#F0AE4E', redText:'#B03A5A', blueText:'#2F6197', link:'#2F6197', greenText:'#24804F' });
+    const t = dark ? TD : TLx, s = TD;
+    const base = { t, s, setDark:() => this.setState({ theme:'dark' }), setLight:() => this.setState({ theme:'light' }), darkOn: dark?'true':'false', lightOn: dark?'false':'true',
+      darkBg: dark ? s.navActive : 'transparent', darkFg: dark ? s.text : s.muted, lightBg: dark ? 'transparent' : s.navActive, lightFg: dark ? s.muted : s.text,
+      chatOpen: st.chat, chatOn: st.chat?'true':'false', chatBtnBg: st.chat ? t.blue : 'transparent', chatBtnFg: st.chat ? '#fff' : t.text, chatBd: st.chat ? t.blue : t.line, toggleChat: () => this.setState({ chat: !st.chat }) };
+    const go = s => () => this.setState({ screen:s, view:null });
+    const roles = { lead:['Team lead','All clients, all advisors'], advisor:['Advisor','Clients assigned to you this session. Real books need an advisor mapping table'], exec:['Executive','Firm overview first'] };
+    base.roleOpts = Object.keys(roles).map(v => ({ v, label: roles[v][0], sel: v === st.role }));
+    base.roleSub = roles[st.role][1];
+    base.onRole = e => { const r = e.target.value; this.setState(r === 'exec' ? { role:r, screen:'overview' } : r === 'advisor' ? { role:r, screen:'queue', statusF:'mine', page:0 } : { role:r, screen:'queue', statusF:'all', page:0 }); };
+    const icons = { queue:'M4 6h16M4 12h16M4 18h10', client:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6', offers:'M20 12v8H4v-8M2 7h20v5H2zM12 22V7', lost:'M16 17l5-5-5-5M21 12H9M12 21H5a2 2 0 01-2-2V5a2 2 0 012-2h7' , overview:'M4 20V10M10 20V4M16 20v-7M22 20H2', model:'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z'};
+    const highN = this.M ? this.M.win.filter(c => c.prob >= 0.75).length : 0;
+    base.nav = [['overview','Firm overview',''],['queue','Risk queue', highN ? highN + ' high' : ''],['client','Client 360',''],['offers','Retention offers',''],['lost','Lost clients', this.M ? this.M.C.filter(c => c.att).length.toLocaleString() : ''],['model','Model & data','']].map(([k,l,b]) => { const on = st.screen === k; return { label:l, badge:b, badgeBg: k === 'queue' ? s.red : s.chipBg, badgeFg: k === 'queue' ? s.onRed : s.muted, badgeTip: k === 'queue' ? 'Clients with a high (75%+) chance of leaving' : 'Clients who have left', badgeShow: b ? 'inline-block':'none', icon:icons[k], go:go(k), cur: on?'page':'false', fg: on ? s.text : s.body, bg: on ? s.navActive : 'transparent', edge: on ? 'inset 2px 0 0 ' + s.primary : 'none' }; });
+    const crumbs = { overview:['Retention / Firm overview','How the book is doing'], model:['Retention / Model & data','Can we trust the risk scores?'], queue:['Retention / Risk queue','Clients at risk of leaving'], client:['Retention / Client 360','Client record'], offers:['Retention / Offers','Do retention offers work?'], lost:['Retention / Lost clients','Clients who left'] };
+    Object.assign(base, { crumb: crumbs[st.screen][0], title: crumbs[st.screen][1] });
+    const M = this.M;
+    if (!M) return Object.assign(base, { firm:[], isOverview:false, isModel:false, roleOpts:[], roleName:'', roleSub:'', loading:true, isQueue:false, isClient:false, isOffers:false, isLost:false, views:[], legend:[], nRowsL:'5,000', asOfL:'', lostRange:'', lost20L:'', lostAmtL:'', legBar:'transparent', q:st.q, onSearch:()=>{}, showResults:false, results:[], resultNote:'', msgs:[], suggest:[], draft:'', onDraft:()=>{}, onDraftKey:()=>{}, send:()=>{} });
+
+    const fmtM = v => '$' + (v / 1e6).toFixed(1) + 'M';
+    const firmActive = M.C.filter(c => !c.att);
+    const firm = [ { label:'Active clients', value: firmActive.length.toLocaleString() }, { label:'Active AUM', value: fmtM(firmActive.reduce((s, c) => s + c.aum, 0)) }, { label:'Clients lost since ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+M.d.meta.attrMin.slice(5,7) - 1] + ' ' + M.d.meta.attrMin.slice(0,4), value: (M.C.length - firmActive.length).toLocaleString() } ];
+    base.firm = firm;
+    const fmtK = v => v >= 1e6 ? fmtM(v) : '$' + Math.round(v / 1e3) + 'K';
+    const pct = v => Math.round(v * 100) + '%';
+    const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const dt = s => { if (!s) return '—'; const [y,m,dd] = s.split('-'); return MON[+m-1] + ' ' + (+dd) + ', ' + y; };
+    const asOfL = dt(M.d.meta.asOf), nRowsL = M.C.length.toLocaleString(), lostAll0 = M.C.filter(c => c.att), lostN = lostAll0.length, lostNoDate = lostAll0.filter(c => !c.attr).length, lostAmt = M.C.filter(c => c.att && c.lost != null), lost20 = lostAmt.filter(c => Math.abs(c.lost - 0.2 * c.aum) < 1).length, monL = x => MON[+x.slice(5,7) - 1] + ' ' + x.slice(0,4);
+    const path = pts => pts.map((p,i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+    const scale = (vals, x0, x1, y0, y1, mn, mx) => vals.map((v, i) => [x0 + (x1 - x0) * i / (vals.length - 1), y1 - (v - mn) / (mx - mn) * (y1 - y0)]);
+    const bandOf = age => Math.min(4, Math.floor(age / 30));
+    const bandLabels = ['0–29','30–59','60–89','90–119','120+'];
+    const select = id => () => this.setState({ sel:id, screen:'queue' });
+    const openFullFor = id => () => this.setState({ sel:id, screen:'client', q:'' });
+
+    // filters + saved views
+    const segName = st.seg === 'All segments' ? null : st.seg, typeName = st.type === 'All client types' ? null : st.type;
+    const segOpts = ['All segments','High Net Worth','Mass Affluent','Millennial','New'].map(v => ({ v, sel: v === st.seg }));
+    const typeOpts = ['All client types','Active Customer','Dormant','New Customer','One Time Investor'].map(v => ({ v, sel: v === st.type }));
+    const bandOpts = [{ v:-1, label:'All, 0–119' }].concat([0,1,2,3].map(i => ({ v:i, label: bandLabels[i] }))).map(o => ({ v:o.v, label:o.label, sel: o.v === st.band }));
+    const sortOpts = [['risk','AUM at risk'],['prob','Chance of leaving'],['aum','AUM'],['newest','Newest first']].map(([v,l]) => ({ v, label:l, sel: v === st.sort }));
+    const viewsDef = [
+      { k:'high', label:'High chance, 75%+', seg:'All segments', band:-1, sort:'risk', prob:0.75 },
+      { k:'peak', label:'Peak window, days 60–89', seg:'All segments', band:2, sort:'aum' },
+      { k:'hnw', label:'High Net Worth in window', seg:'High Net Worth', band:-1, sort:'risk' },
+      { k:'new', label:'Joined in the last 30 days', seg:'All segments', band:0, sort:'aum' },
+      { k:'big', label:'Window clients over $500K', seg:'All segments', band:-1, sort:'aum', min:500000 }
+    ];
+    const views = viewsDef.map(v => { const n = M.win.filter(c => (v.seg === 'All segments' || c.seg === v.seg) && (v.band < 0 || bandOf(c.age) === v.band) && (!v.min || c.aum >= v.min) && (!v.prob || c.prob >= v.prob)).length; const on = st.view === v.k; return { label:v.label, count:n, fg: on ? s.text : s.body, bg: on ? s.navActive : 'transparent', go: () => this.setState({ screen:'queue', seg:v.seg, type:'All client types', band:v.band, sort:v.sort, page:0, view:v.k, minAum: v.min || 0 , minProb: v.prob || 0}) }; });
+
+    // firm overview (computed from the dataset)
+    const okc = c => !(c.att && !c.attr) && !(c.attr && c.attr < c.join);
+    const ovRaw = this._ov || (this._ov = M.d.months.map(m => { const [y, mm] = m.split('-').map(Number); let e = new Date(Date.UTC(y, mm, 0)).toISOString().slice(0,10); if (e > M.d.meta.asOf) e = M.d.meta.asOf; let aN = 0, aA = 0, inA = 0, inN = 0, outA = 0, outN = 0; M.C.forEach(c => { if (c.join <= e && (!c.attr || c.attr > e) && !(c.att && !c.attr)) { aN++; aA += c.aum; } if (c.join.slice(0,7) === m) { inN++; inA += c.aum; } if (c.attr && c.attr.slice(0,7) === m && okc(c)) { outN++; outA += c.aum; } }); return { m, aN, aA, inA, inN, outA, outN }; }));
+    const ovMax = Math.ceil(Math.max(...ovRaw.map(r => r.aA)) / 2e8) * 2e8;
+    const oX = i => 56 + i * (714 / (ovRaw.length - 1)), oY = v => 200 - v / ovMax * 186;
+    const ovPts = ovRaw.map((r, i) => [oX(i), oY(r.aA)]);
+    const last12 = ovRaw.filter(r => r.m >= '2025-11' && r.m <= '2026-10');
+    const in12 = last12.reduce((s0, r) => s0 + r.inA, 0), out12 = last12.reduce((s0, r) => s0 + r.outA, 0);
+    const yr = ovRaw.find(r => r.m === '2025-11'), nowO = ovRaw[ovRaw.length - 1];
+    const fMax = Math.ceil(Math.max(...ovRaw.map(r => Math.max(r.inA, r.outA))) / 2e7) * 2e7, fY = v => 190 - v / fMax * 176;
+    const tickF = (i, m) => ({ x: oX(i), label: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m.slice(5) - 1] + (m.slice(5) === '01' || i === 0 ? ' ' + m.slice(2,4) : '') });
+    const qOf = j => j.slice(0,4) + ' Q' + (Math.floor((+j.slice(5,7) - 1) / 3) + 1);
+    const retG = {}; M.C.filter(c => okc(c) && c.join < '2026-07-01').forEach(c => { const k = qOf(c.join); const g = retG[k] || (retG[k] = { n:0, left:0 }); g.n++; if (c.attr && (new Date(c.attr) - new Date(c.join)) / 864e5 < 120) g.left++; });
+    const ov = { aumNow: fmtM(nowO.aA), aumDelta: (nowO.aA >= yr.aA ? '+' : '−') + fmtM(Math.abs(nowO.aA - yr.aA)) + ' since Nov 2025',
+      line: path(ovPts), area: path(ovPts) + ' L' + oX(ovRaw.length - 1) + ',200 L56,200 Z',
+      pts: ovRaw.map((r, i) => ({ x: oX(i), y: oY(r.aA), tip: r.m + ': ' + r.aN.toLocaleString() + ' active clients, ' + fmtM(r.aA) })),
+      grid: [0, .25, .5, .75, 1].map(k => ({ y: oY(k * ovMax), ty: oY(k * ovMax) + 4, v: '$' + Math.round(k * ovMax / 1e6) + 'M' })),
+      ticks: ovRaw.map((r, i) => ({ i, m: r.m })).filter(o => (+o.m.slice(5)) % 3 === 1).map(o => tickF(o.i, o.m)),
+      tiles: [ { label:'Net new AUM', period:'Nov 2025–Oct 2026', value: (in12 - out12 >= 0 ? '+' : '−') + fmtM(Math.abs(in12 - out12)), fg: in12 >= out12 ? t.greenText : t.redText, sub: 'AUM joined minus AUM of clients who left' },
+               { label:'AUM joined', period:'Nov 2025–Oct 2026', value: fmtM(in12), fg: t.text, sub: last12.reduce((s0, r) => s0 + r.inN, 0).toLocaleString() + ' new clients' },
+               { label:'AUM of clients who left', period:'Nov 2025–Oct 2026', value: fmtM(out12), fg: t.text, sub: last12.reduce((s0, r) => s0 + r.outN, 0).toLocaleString() + ' clients. Dataset books 20% of this as lost' } ],
+      flowTitle: 'Nov 2025–Oct 2026: clients who left held ' + Math.round(out12 / in12 * 100) + '% as much AUM as clients who joined',
+      b12: (() => { const a = ovRaw.findIndex(r => r.m === '2025-11'), b = ovRaw.findIndex(r => r.m === '2026-10'); return { x: oX(a) - 16, w: oX(b) - oX(a) + 32, lx: (oX(a) + oX(b)) / 2 }; })(),
+      bars: ovRaw.map((r, i) => ({ x1: oX(i) - 12, x2: oX(i) + 1, y1: fY(r.inA), h1: 190 - fY(r.inA), y2: fY(r.outA), h2: 190 - fY(r.outA), op: r.m >= '2026-08' ? 0.45 : 1, tip: r.m + ': ' + fmtM(r.inA) + ' joined, ' + fmtM(r.outA) + ' left' })),
+      fgrid: [0, .5, 1].map(k => ({ y: fY(k * fMax), ty: fY(k * fMax) + 4, v: '$' + Math.round(k * fMax / 1e6) + 'M' })),
+      fticks: ovRaw.map((r, i) => ({ i, m: r.m })).filter(o => (+o.m.slice(5)) % 3 === 1).map(o => tickF(o.i, o.m)),
+      ret: Object.keys(retG).sort().map(k => { const g = retG[k], v = (g.n - g.left) / g.n; return { q:k, v: Math.round(v * 100) + '%', w: (v * 100).toFixed(1) + '%', n: g.n.toLocaleString() }; }) };
+    // model backtest (computed from the dataset)
+    const btRaw = this._bt || (this._bt = (() => { const Bd = M.RT.bands; const bi = v => { let i = 0; Bd.forEach((x, k) => { if (v >= x) i = k; }); return i; }; const left = c => c.attr && (new Date(c.attr) - new Date(c.join)) / 864e5 < 120 ? 1 : 0; const tr = M.C.filter(c => okc(c) && c.join < '2025-10-01'), te = M.C.filter(c => okc(c) && c.join >= '2025-10-01' && c.join < '2026-06-01'); const rows = [0,1,2,3,4].map(b => { const a = tr.filter(c => bi(c.aum) === b), z = te.filter(c => bi(c.aum) === b); return { b, na:a.length, ra: a.reduce((s0, c) => s0 + left(c), 0) / a.length, nz: z.length, rz: z.length ? z.reduce((s0, c) => s0 + left(c), 0) / z.length : null }; }); const exp = te.reduce((s0, c) => s0 + rows[bi(c.aum)].ra, 0), act = te.reduce((s0, c) => s0 + left(c), 0); const big = te.filter(c => c.aum >= 100000); return { rows, exp, act, ntr: tr.length, nte: te.length, big: big.length, bigLeft: big.reduce((s0, c) => s0 + left(c), 0) }; })());
+    const bandNames = ['Under $50K','$50K–100K','$100K–150K','$150K–250K','$250K+'];
+    const bt = { title: 'Backtest: scores from earlier clients predicted ' + Math.round(btRaw.exp).toLocaleString() + ' departures among later clients. ' + btRaw.act.toLocaleString() + ' happened',
+      sub: 'Departure rates by AUM band were taken from the ' + btRaw.ntr.toLocaleString() + ' clients who joined before Oct 2025, then checked against the ' + btRaw.nte.toLocaleString() + ' who joined Oct 2025–May 2026, all of whom are now past day 120. The live scores use all clients and also split by 30-day stage.',
+      rows: btRaw.rows.map(r => { const gap = r.rz == null ? null : r.rz - r.ra; return { band: bandNames[r.b], na: r.na.toLocaleString(), ra: Math.round(r.ra * 100) + '%', nz: r.nz.toLocaleString(), rz: r.rz == null ? '—' : Math.round(r.rz * 100) + '%', verdict: gap == null ? 'No later clients' : Math.abs(gap) < 0.03 ? 'Held up' : gap < 0 ? 'Overstated by ' + Math.round(-gap * 100) + ' pts' : 'Understated by ' + Math.round(gap * 100) + ' pts', fg: gap == null ? t.muted : Math.abs(gap) < 0.03 ? t.greenText : t.amberText }; }),
+      callout: 'None of the ' + btRaw.big.toLocaleString() + ' clients with $100K or more who joined Oct 2025–May 2026 left by day 120. Two readings fit: these clients really are staying, so the queue overstates their risk, or recent departures are not yet recorded. Until that is settled, treat High and Medium scores on $100K+ accounts as an upper bound.' };
+    const defs = [ ['AUM at risk','AUM × chance of leaving. Sorts the queue so money at risk, not just probability, comes first.'], ['Chance of leaving','Share of past clients with the same AUM band and 30-day stage since joining who left before day 120.'], ['Tiers','High is 75% and over, Medium 50–74%, Low under 50%.'], ['120-day window','Active clients in their first 120 days. 99.3% of recorded departures happen in this window.'], ['Peak window','Days 60–89, the 30-day stage with the highest departure rate (22.1% of clients still active at day 60).'], ['Active AUM','The AUM field of every client not marked as left.'], ['AUM lost','The dataset\'s Attrition (Total) field, which is 20% of the client\'s AUM in ' + lost20.toLocaleString() + ' of ' + lostAmt.length.toLocaleString() + ' cases. It is a rule, not a measured outflow.'] ].map(([k, v]) => ({ k, v }));
+    const notes = [ ['Advisor field can\'t form books',M.d.meta.advisorDistinct.toLocaleString() + ' different advisor names across ' + nRowsL + ' clients. A real deployment needs an advisor-to-book mapping table.'], ['NPS score and type disagree','518 of 1,034 promoters score below 50, and 1,250 of 2,460 detractors score above 50. Only NPS Type is shown.'], ['Left before joining','40 clients have an attrition date before their join date. One client marked as left has no date. Both are excluded from rates.'], ['Departures fall after July 2026','91 in July, then 62, 27 and 18 in Aug–Oct. Small accounts also almost stopped joining, so both a mix change and late recording fit.'], ['AUM lost is a fixed 20%','Attrition (Total) equals 20% of AUM in ' + lost20.toLocaleString() + ' of ' + lostAmt.length.toLocaleString() + ' cases.'], ['No contact history','The data has no calls, meetings or outcomes, so the effect of outreach can\'t be measured yet.'] ].map(([k, v]) => ({ k, v }));
+    // search (all 5,000)
+    const q = st.q.trim().toLowerCase();
+    const res = q.length >= 2 ? M.C.filter(c => c.name.toLowerCase().includes(q) || String(c.id).includes(q)) : [];
+    const results = res.slice(0, 8).map(c => ({ name:c.name, sub: c.id + ', ' + c.seg + ', ' + fmtK(c.aum), status: c.att ? 'Left' : (c.age < 120 ? 'In window' : 'Active'), chipBg: c.att ? t.chipBg : (c.age < 120 ? t.badgeBg : t.chipBg), chipFg: c.att ? t.muted : (c.age < 120 ? t.badgeFg : t.text), open: openFullFor(c.id) }));
+    const resultNote = q.length < 2 ? '' : (res.length ? res.length.toLocaleString() + ' match' + (res.length === 1 ? '' : 'es') + (res.length > 8 ? ', showing 8' : '') : 'No clients match "' + st.q + '"');
+
+    // hero trend (real): AUM held by clients in their first 120 days, month end
+    const ser = st.range === '12m' ? M.series.slice(-13) : M.series;
+    const amax = Math.ceil(Math.max(...ser.map(s => s.aum)) / 5e7) * 5e7;
+    const hp = scale(ser.map(s => s.aum), 52, 770, 16, 206, 0, amax);
+    const heroLine = path(hp), heroArea = heroLine + ' L770,206 L52,206 Z';
+    const heroPts = hp.map((p, i) => ({ x:p[0], y:p[1], r: i === hp.length - 1 ? 5 : 0, tip: ser[i].m + (i === hp.length - 1 ? ' (to 2 Nov)' : '') + ': ' + ser[i].n + ' clients, ' + fmtM(ser[i].aum) }));
+    const gstep = amax / 4; const heroGrid = [0,1,2,3,4].map(k => { const v = k * gstep; const y = 206 - v / amax * 190; return { y, ty: y + 4, label: '$' + Math.round(v / 1e6) + 'M' }; });
+    const tickIdx = ser.map((s, i) => i).filter(i => st.range === '12m' ? i % 2 === 0 : (+ser[i].m.slice(5)) % 3 === 1);
+    const heroTicks = tickIdx.map(i => ({ x: hp[i][0], label: MON[+ser[i].m.slice(5) - 1] + (ser[i].m.slice(5) === '01' || i === 0 ? ' ' + ser[i].m.slice(2,4) : '') }));
+    const bi = ser.findIndex(s => s.m === '2026-08'); const band = bi > 0 ? { x: hp[bi][0] - 12, w: 770 - hp[bi][0] + 12, tx: hp[bi][0] - 6, lx: hp[bi][0] - 18 } : { x:0, w:0, tx:0, lx:0 };
+    const nowS = M.series[M.series.length - 1], yearAgo = M.series[M.series.length - 13];
+    const winRisk = M.win.reduce((s, c) => s + c.prob * c.aum, 0), winBig = M.win.filter(c => c.aum >= 250000).reduce((s, c) => s + c.aum, 0);
+    const caveat = 'Check: recent $100K+ joiners did not leave as predicted';
+    const heroNote = 'At past departure rates by AUM and days since joining. ' + Math.round(winBig / nowS.aum * 100) + '% of window AUM is in $250K+ accounts, which past clients almost never left.';
+    const riskValue = fmtM(winRisk), exposureLine = 'of ' + fmtM(nowS.aum) + ' held by ' + nowS.n + ' clients in the window (' + (nowS.aum >= yearAgo.aum ? '+' : '−') + Math.round(Math.abs(nowS.aum / yearAgo.aum - 1) * 100) + '% vs Nov 2025)';
+    const highN2 = M.win.filter(c => c.prob >= 0.75).length, highLabel = highN2 + ' clients with a high chance of leaving';
+    const openHigh = () => this.setState({ screen:'queue', seg:'All segments', type:'All client types', band:-1, minAum:0, minProb:0.75, sort:'risk', page:0, view:'high' });
+    const heroValue = fmtM(nowS.aum), heroDelta = (nowS.aum >= yearAgo.aum ? '+' : '−') + Math.round(Math.abs(nowS.aum / yearAgo.aum - 1) * 100) + '% vs Nov 2025';
+    const ranges = [['12m','12M'],['all','All']].map(([k,l]) => ({ label:l, on: st.range === k ? 'true':'false', bg: st.range === k ? t.line : 'transparent', fg: st.range === k ? t.text : t.muted, go: () => this.setState({ range:k }) }));
+
+    // tiles with real sparklines
+    const spark = vals => { let mn = Math.min(...vals), mx = Math.max(...vals); if (mx - mn < mx * 0.12) { const mid = (mx + mn) / 2; mn = mid - mx * 0.06; mx = mid + mx * 0.06; } return scale(vals, 5, 115, 5, 43, mn, mx); };
+    const full = M.series.slice(0, -1);
+    const winN = M.series.map(s => s.n), attrN = full.map(s => s.attr), joinN = full.map(s => s.joins);
+    const avgAttr = Math.round(full.slice(9, 21).reduce((s, x) => s + x.attr, 0) / 12);
+    const avgJoin = Math.round(full.slice(-12).reduce((s, x) => s + x.joins, 0) / 12);
+    const tdefs = [
+      { label:'Clients in window', period:'Days 0–119, ' + asOfL, value: String(nowS.n), delta: (nowS.n - yearAgo.n >= 0 ? '+' : '') + (nowS.n - yearAgo.n) + ' vs Nov 2025', deltaColor:t.body, color:t.blue, vals:winN },
+      { label:'Departures / month', period:'Avg Jul 2025–Jun 2026', value: '~' + avgAttr, delta: 'Aug–Oct 2026: 62, 27, 18', deltaColor:t.muted, color:t.blue, vals:attrN },
+      { label:'New clients / month', period:'Avg last 12 months', value: '~' + avgJoin, delta: 'Oct 2026: ' + full[full.length - 1].joins + (full[full.length - 1].joins > avgJoin ? ', above average' : ''), deltaColor: full[full.length - 1].joins > avgJoin ? t.greenText : t.body, color:t.blue, vals:joinN }
+    ];
+    const tiles = tdefs.map(k => { const p = spark(k.vals); const e = p[p.length - 1]; return Object.assign({}, k, { spark: path(p), ex: e[0], ey: e[1] }); });
+
+    // queue
+    let list = M.win.filter(c => (!segName || c.seg === segName) && (!typeName || c.type === typeName) && (st.band < 0 || bandOf(c.age) === st.band) && (!st.minAum || c.aum >= st.minAum) && (!st.minProb || c.prob >= st.minProb));
+    const sorters = { risk:(a,b) => b.prob * b.aum - a.prob * a.aum, prob:(a,b) => b.prob - a.prob || b.aum - a.aum, aum:(a,b) => b.aum - a.aum, newest:(a,b) => a.age - b.age };
+    list = list.slice().sort(sorters[st.sort]);
+    const caseOf = id => st.cases[id] || { status:'Not contacted', mine:false, log:[], next:'' };
+    const today = '2026-11-02';
+    const isDue = cs => cs.next && cs.next <= today;
+    const stMatch = { all:() => true, open:cs => cs.status === 'Not contacted', progress:cs => cs.status === 'Contacted' || cs.status === 'Follow-up', due:cs => cs.status === 'Follow-up', mine:cs => cs.mine, retained:cs => cs.status === 'Retained' };
+    const statusTabs = [['all','All'],['open','Not contacted'],['progress','In progress'],['retained','Retained'],['mine','Assigned to me']].map(([k,l]) => { const on = st.statusF === k; return { label:l, n: list.filter(c => stMatch[k](caseOf(c.id))).length.toLocaleString(), on: on?'true':'false', bd: on ? t.blue : 'transparent', fg: on ? t.text : t.body, fw: on ? 600 : 400, go: () => this.setState({ statusF:k, page:0 }) }; });
+    const listAll = list;
+    list = list.filter(c => stMatch[st.statusF](caseOf(c.id)));
+    const stStyle = s0 => s0 === 'Retained' ? { fg:t.greenText, bd:t.green, bg:'transparent' } : s0 === 'Follow-up' ? { fg:t.amberText, bd:t.amberBd, bg:'transparent' } : s0 === 'Contacted' ? { fg:t.blueText, bd:t.blueLine, bg:'transparent' } : { fg:t.muted, bd:t.line, bg:'transparent' };
+    const setCases = (ids, fn) => { const cs = Object.assign({}, st.cases); ids.forEach(id => { cs[id] = fn(Object.assign({ status:'Not contacted', mine:false, log:[], next:'' }, cs[id] || {})); }); this.setState({ cases: this.persist(cs) }); };
+    const pickedIds = Object.keys(st.picked).filter(k => st.picked[k]).map(Number);
+    const csvOf = rows => { const head = ['rank','client_id','client','segment','client_type','aum','aum_at_risk','chance_of_leaving','days_since_joining','status']; const esc = v => '"' + String(v).replace(/"/g, '""') + '"'; return [head.join(',')].concat(rows.map((c, i) => [i + 1, c.id, c.name, c.seg, c.type, Math.round(c.aum), Math.round(c.prob * c.aum), Math.round(c.prob * 100) + '%', c.age, caseOf(c.id).status].map(esc).join(','))).join('\n'); };
+    const download = (rows, name) => { try { const url = URL.createObjectURL(new Blob([csvOf(rows)], { type:'text/csv' })); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); } catch (e) {} };
+    const per = st.per, pages = Math.max(1, Math.ceil(list.length / per)), page = Math.min(st.page, pages - 1);
+    const hs = {}; [['aum','aum'],['risk','risk'],['prob','prob'],['newest','newest']].forEach(([k]) => { const on = st.sort === k; hs[k] = { aria: on ? 'descending' : 'none', fg: on ? t.text : t.muted, fw: on ? 600 : 500, arrow: on ? (k === 'newest' ? ' ↑' : ' ↓') : '', go: () => this.setState({ sort:k, page:0 }) }; });
+    const cur = (st.sel && M.byId[st.sel]) || list[0] || M.win[0];
+    const tri = 'M5 0l5 9H0z', circ = 'M5 1a4 4 0 110 8 4 4 0 010-8z';
+    const abL = ['under $50K','$50K–100K','$100K–150K','$150K–250K','$250K+'];
+    const why = c => abL[c.ab].charAt(0).toUpperCase() + abL[c.ab].slice(1) + ', day ' + c.age;
+    const riskMax = Math.max(1, ...list.map(c => c.prob * c.aum));
+    const tierOf = p => p >= 0.75 ? { l:'High', bg:t.hiBg, fg:t.hiFg, bd:t.hiBg, bw:'1px', bar:t.peak, txt:t.redText } : p >= 0.5 ? { l:'Medium', bg:t.medBg, fg:t.medFg, bd:t.medBd, bw:'1px', bar:t.peak, txt:t.medFg } : { l:'Low', bg:t.lowBg, fg:t.muted, bd:t.lowBg, bw:'1px', bar:t.peak, txt:t.text };
+    const queue = list.slice(page * per, page * per + per).map((c, k) => { const hi = c.prob >= 0.4; const r = c.prob * c.aum, tr = tierOf(c.prob), top = st.sort === 'risk' && page === 0 && k < 3; const cs = caseOf(c.id), ss = stStyle(cs.status); return { picked: !!st.picked[c.id], toggle: () => this.setState({ picked: Object.assign({}, st.picked, { [c.id]: !st.picked[c.id] }) }), status: cs.status, stFg: ss.fg, stBd: ss.bd, stBg: ss.bg, mineShow: cs.mine ? 'block' : 'none', rank: (page * per + k + 1).toLocaleString(), peakShow: (c.age >= 60 && c.age <= 89) ? 'inline-block' : 'none', riskL: fmtK(r), riskW: (r / riskMax * 100).toFixed(1) + '%', riskBar: t.blue, riskFg: top ? t.text : t.body, riskFw: top ? 700 : 500, tierL: tr.l, tierBg: tr.bg, tierFg: tr.fg, tierBd: tr.bd, tierBw: tr.bw, name:c.name, sub: (c.seg === 'High Net Worth' ? 'HNW' : c.seg) + ', ' + c.type, seg: c.seg === 'High Net Worth' ? 'HNW' : c.seg, segFull: c.seg, aumL:fmtK(c.aum), trackW: Math.min(110, c.age / 120 * 110).toFixed(1), trackDot: t.blue, trackAria: 'Day ' + c.age + ' of 120', probL: pct(c.prob), probFg: hi ? t.amberText : t.text, glyph: hi ? tri : circ, glyphFill: hi ? t.amber : t.faint, why: why(c), age: c.age, rowBg: c.id === cur.id ? t.rowSel : 'transparent', pick: select(c.id) }; });
+    const filt = []; if (segName) filt.push(segName); if (typeName) filt.push(typeName); if (st.band >= 0) filt.push('days ' + bandLabels[st.band]); if (st.minAum) filt.push('over $500K'); if (st.minProb) filt.push('high chance only');
+    const sortLabel = { risk:'AUM at risk', prob:'chance of leaving', aum:'AUM', newest:'newest first' }[st.sort];
+    const queueNote = list.length.toLocaleString() + ' clients' + (filt.length ? ', ' + filt.join(', ') : '') + ', sorted by ' + sortLabel;
+
+    // detail panel (selected client)
+    const bandHz = ab => { const pp = M.RT.table[M.RT.labels[ab]].p; const S = k => k >= 4 ? 1 : 1 - pp[k]; const h = [0,1,2,3].map(k => S(k + 1) > 0 ? (1 - S(k) / S(k + 1)) * 100 : 100); h.push(pp[4] * 100); return h.map(v => Math.max(0, Math.round(v * 10) / 10)); };
+    const HZ = bandHz(cur.ab), hzMax = Math.max(10, Math.ceil(Math.max(...HZ) / 10) * 10 * 1.1);
+    const cx = day => day / 150 * 340, cy = v => 100 - v / hzMax * 88;
+    const stepPts = []; HZ.forEach((v, i) => { stepPts.push([cx(i * 30), cy(v)]); stepPts.push([cx(i * 30 + 30), cy(v)]); });
+    const curveLine = path(stepPts), curveArea = curveLine + ' L340,100 L0,100 Z';
+    const cb = bandOf(cur.age);
+    const d = { name:cur.name, meta: cur.id + ', ' + cur.seg + ', ' + cur.type + ', joined ' + dt(cur.join), age: cur.age,
+      chip: cur.att ? 'Left' : tierOf(cur.prob).l + ', ' + pct(cur.prob) + ' chance', chipFg: cur.att ? t.muted : tierOf(cur.prob).fg, chipBg: cur.att ? t.chipBg : tierOf(cur.prob).bg, chipBd: cur.att ? t.line : tierOf(cur.prob).bd, chipBw: cur.att ? '1px' : tierOf(cur.prob).bw, tierC: cur.att ? t.neutral : tierOf(cur.prob).bar,
+      tiles: [{ label:'AUM', value:fmtK(cur.aum), fg:t.text }, { label:'Days since joining', value:String(cur.age), fg: t.text }, { label:'NPS type', value:cur.npsType, fg:t.text }],
+      mx: cx(Math.min(149, cur.age)), my: cy(HZ[Math.min(4, cb)]), markTip: 'Day ' + cur.age,
+      stages: M.RT.table[M.RT.labels[cur.ab]].p.map((v, i) => ({ label: 'From ' + (i === 4 ? 'day 120' : 'day ' + (i * 30)) + (i === Math.min(4, cb) ? ' (now)' : ''), v: Math.round(v * 100) + '%', w: (v * 100) + '%', fill: i === Math.min(4, cb) ? tierOf(cur.prob).bar : t.neutral, fg: i === Math.min(4, cb) ? t.text : t.muted, fw: i === Math.min(4, cb) ? 600 : 400 })),
+      bandL: abL[cur.ab],
+      stageTitle: 'Chance of leaving for past ' + abL[cur.ab] + ' accounts',
+      action: cur.att ? 'This client has left.' : (cur.prob >= 0.3 ? 'Day ' + cur.age + ', ' + abL[cur.ab] + ' account. ' + pct(cur.prob) + ' of similar past clients at this stage left before day 120, so this is a priority call.' : 'Day ' + cur.age + ', ' + abL[cur.ab] + ' account. Only ' + pct(cur.prob) + ' of similar past clients at this stage left, so watch rather than call.'),
+      fields: [['Engagement',cur.eng],['Last touch point',cur.touch.replace('Less < 5 Days','Under 5 days').replace('Between 5-10 Days','5–10 days').replace('More > 10 Days','Over 10 days')],['Money outflow',cur.outflow.replace(' Percent','%').replace('Between ','').replace('Less than ','Under ').replace('More than ','Over ')],['Wallet income',cur.wallet],['Retention offer',cur.offer],['Advisor',cur.advisor]].map(([k,v]) => ({ k, v })), };
+    const curCase = caseOf(cur.id);
+    d.status = curCase.status; d.stFg = stStyle(curCase.status).fg;
+    d.activity = curCase.log.length ? curCase.log.slice().reverse().map(x => ({ when: x.when, what: x.outcome, sub: [x.next ? 'Follow up ' + dt(x.next) : '', x.note].filter(Boolean).join('. ') || 'No note' })) : [{ when:'—', what:'No calls logged yet', sub:'Joined ' + dt(cur.join) + ' (from the dataset)' }];
+    const outcomeMap = { 'Reached, staying':'Retained', 'Reached, still at risk':'Follow-up', 'No answer':'Contacted', 'Left voicemail':'Contacted' };
+    const outcomeOpts = [{ v:'', label:'Choose outcome' }].concat(Object.keys(outcomeMap).map(v => ({ v, label:v }))).map(o => Object.assign(o, { sel: o.v === st.fOutcome }));
+    const saveCall = () => { if (!st.fOutcome) return this.setState({ fErr:'Choose an outcome first.' }); if (st.fOutcome === 'Reached, still at risk' && !st.fNext) return this.setState({ fErr:'Add a follow-up date for a client who is still at risk.' }); const when = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }); const entry = { when, outcome: st.fOutcome, next: st.fNext, note: st.fNote.trim() }; const cs = Object.assign({}, st.cases); const old = Object.assign({ status:'Not contacted', mine:false, log:[], next:'' }, cs[cur.id] || {}); cs[cur.id] = Object.assign(old, { status: st.fNext && outcomeMap[st.fOutcome] !== 'Retained' ? 'Follow-up' : outcomeMap[st.fOutcome], next: st.fNext, log: old.log.concat(entry), mine: old.mine || st.fMine || st.role === 'advisor' }); this.setState({ cases: this.persist(cs), fNote:'', fNext:'', fOutcome:'', fErr:'', fMine:false }); };
+
+    const logReview = () => setCases([cur.id], c0 => Object.assign(c0, { status: c0.status === 'Retained' ? 'Retained' : 'Follow-up', log: c0.log.concat({ when: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }), outcome:'Portfolio review booked', next:'', note:'' }) }));
+    // coverage planner (arithmetic only)
+    const byRisk = M.win.slice().sort((a, b) => b.prob * b.aum - a.prob * a.aum);
+    const totRisk = byRisk.reduce((s, c) => s + c.prob * c.aum, 0);
+    const top = byRisk.slice(0, st.n);
+    const covRisk = top.reduce((s, c) => s + c.prob * c.aum, 0);
+    const covPct = Math.round(covRisk / totRisk * 100) + '%', covW = (covRisk / totRisk * 100).toFixed(1) + '%', covLeavers = '~' + Math.round(top.reduce((s, c) => s + c.prob, 0));
+    const winCount = byRisk.length, covAmt = fmtM(covRisk) + ' of ' + fmtM(totRisk), totLeavers = '~' + Math.round(byRisk.reduce((s, c) => s + c.prob, 0));
+    const cum = [0]; byRisk.forEach((c, i) => cum.push(cum[i] + c.prob * c.aum));
+    const cX = k => 40 + k / winCount * 256, cY = v => 124 - v / totRisk * 116;
+    const covPts = []; for (let k = 0; k <= winCount; k += Math.max(1, Math.floor(winCount / 120))) covPts.push([cX(k), cY(cum[k])]); covPts.push([cX(winCount), cY(cum[winCount])]);
+    const covLine = path(covPts), covArea = covLine + ' L296,124 L40,124 Z';
+    const covX = cX(Math.min(st.n, winCount)), covY = cY(cum[Math.min(st.n, winCount)]);
+    const covGrid = [0, 0.5, 1].map(k => ({ y: cY(k * totRisk), ty: cY(k * totRisk) + 3, v: Math.round(k * 100) + '%' }));
+
+    // bottom row (real)
+    const bins = Array.from({ length:12 }, (_, i) => M.win.filter(c => Math.floor(c.age / 10) === i));
+    const hmax = Math.max(...bins.map(b => b.length));
+    const hist = bins.map((b, i) => { const h = b.length / hmax * 186; const x = 8 + i * 25.5; return { x, cx: x + 11, y: 206 - h, h, fill: (i >= 6 && i <= 8) ? t.peak : t.neutral, label: i % 3 === 0 ? String(i * 10) : '', tip: 'Days ' + (i * 10) + '–' + (i * 10 + 9) + ': ' + b.length + ' clients, ' + fmtM(b.reduce((s,c)=>s+c.aum,0)) }; });
+    const soonAll = M.win.filter(c => c.age >= 46 && c.age <= 59).sort((a, b) => b.prob * b.aum - a.prob * a.aum);
+    const soonTitle = soonAll.length + ' clients enter the peak window in the next 14 days';
+    const soon = soonAll.slice(0, 6).map(c => { const tr = tierOf(c.prob); return { name:c.name, age:c.age, inDays: 60 - c.age, risk: fmtK(c.prob * c.aum), tier: tr.l, p: pct(c.prob), bg: tr.bg, fg: tr.fg, bd: tr.bd, bw: tr.bw, pick: select(c.id) }; });
+    const histLine = 8 + 6 * 25.5 - 2, histText = 8 + 6 * 25.5 + 3;
+    const peakN = M.win.filter(c => bandOf(c.age) === 2).length;
+    const histTitle = peakN + ' clients are in the peak window right now';
+    const ad = M.d.attrByDim;
+    const tl = { 'Less < 5 Days':'Last touch <5 days', 'Between 5-10 Days':'Last touch 5–10 days', 'More > 10 Days':'Last touch >10 days' };
+    const touch = M.d.attrByAUM.map(x => ({ label: 'AUM ' + x.v.replace('$250K and over','$250K+'), v: x.rate + '%', w: x.rate + '%', fill: x.rate >= 50 ? t.peak : t.neutral }))
+      .concat(['Less < 5 Days','Between 5-10 Days','More > 10 Days'].map(k => ad['Last Touch Point'].find(x => x.v === k)).map(x => ({ label: tl[x.v], v: x.rate + '%', w: x.rate + '%', fill: t.neutral })));
+    const pos = r => ((r - 30) / 40 * 100).toFixed(1) + '%';
+    const dumb = ['High Net Worth','Mass Affluent','Millennial','New'].map(s => { const g = M.C.filter(c => c.seg === s); const no = g.filter(c => c.offer === 'None'), yes = g.filter(c => c.offer !== 'None'); const a = no.filter(c => c.att).length / no.length * 100, b = yes.filter(c => c.att).length / yes.length * 100; const lo = Math.min(a, b), hi = Math.max(a, b); return { label:s, a:pos(a), b:pos(b), lo:pos(lo), gap: ((hi - lo) / 40 * 100).toFixed(1) + '%', txt: a.toFixed(1) + '% vs ' + b.toFixed(1) + '%' }; });
+
+    // client 360 screen (reused)
+    const hz = HZ.map((v, i) => ({ pct: v, from: i * 30, to: i * 30 + 29 }));
+    const curve = hz.map((b, i) => { const h = b.pct / hzMax * 128; const cxx = 75 + i * 104; const x = cxx - 24; return { x, cx:cxx, y:180 - h, h, ly:174 - h, v:b.pct + '%', label: i === 4 ? '120+' : b.from + '–' + b.to, fill: (!cur.att && i === cb) ? tierOf(cur.prob).bar : t.neutral }; });
+    const markAge = cur.att ? Math.max(0, Math.round((new Date(cur.attr) - new Date(cur.join)) / 864e5)) : cur.age;
+    const mBin = Math.min(4, Math.floor(markAge / 30)); const mx2 = curve[mBin].cx, my2 = curve[mBin].ly - 20;
+    const simAll = M.win.filter(c => c.id !== cur.id && c.ab === cur.ab).sort((a, b) => b.prob * b.aum - a.prob * a.aum);
+    const cl = { simTitle: simAll.length.toLocaleString() + ' other clients in the window with ' + abL[cur.ab] + ' AUM', simSub: 'Same AUM band, so the same past departure rates apply. Sorted by AUM at risk, top 6 shown', similar: simAll.slice(0, 6).map(c => { const tr = tierOf(c.prob); return { name:c.name, sub: c.type + ', joined ' + dt(c.join), aum: fmtK(c.aum), age: c.age, tier: tr.l, p: pct(c.prob), bg: tr.bg, fg: tr.fg, bd: tr.bd, status: caseOf(c.id).status, open: openFullFor(c.id) }; }), name:cur.name, idL:'Client ID ' + cur.id, meta: cur.seg + ', ' + cur.type + '. Joined ' + dt(cur.join) + '. Advisor ' + cur.advisor + ' (' + cur.tenure + ' years in industry)',
+      status: cur.att ? 'Left on ' + dt(cur.attr) : (cur.age < 120 ? 'In risk window' : 'Active, past day 120'), statusBg: cur.att ? t.chipBg : (cur.age < 120 ? t.badgeBg : t.chipBg), statusFg: cur.att ? t.muted : (cur.age < 120 ? t.badgeFg : t.text),
+      tiles: [ { label:'AUM', value:fmtK(cur.aum), sub:'AUM field', color:t.text }, { label: cur.att ? 'Days before leaving' : 'Days since joining', value:String(markAge), sub: cur.att ? 'join to attrition date' : 'as of ' + asOfL, color:t.text }, { label: cur.att ? 'AUM lost' : 'Chance of leaving', value: cur.att ? (cur.lost != null ? fmtK(cur.lost) : '—') : pct(cur.prob), sub: cur.att ? 'Attrition (Total)' : 'from past departure rates', color: cur.att ? t.text : tierOf(cur.prob).txt }, { label:'Appreciation', value: cur.appRate + '%', sub: fmtK(cur.appAmt) + ' amount', color:t.text }, { label:'Annual income', value: fmtK(cur.income), sub:'Wallet: ' + cur.wallet, color:t.text } ],
+      curveTitle: cur.att ? 'Left after ' + markAge + ' days, ' + (markAge < 120 ? 'inside' : 'outside') + ' the 120-day window' : (cur.age < 120 ? 'Day ' + cur.age + ': ' + pct(cur.prob) + ' chance of leaving before day 120, based on past clients with similar AUM' : 'Past day 120: ' + pct(cur.prob) + ' of similar past clients left after this point'),
+      curveSub: 'Past ' + abL[cur.ab] + ' clients: share of those still active who left in each 30 days. 120+ is the share who left at any point after day 120. The marker shows this client.',
+      mx: mx2, my2, mtx: mx2, manchor: 'middle', markLabel: (cur.att ? 'Left at day ' : 'Today, day ') + markAge,
+      fields: [['Engagement',cur.eng],['Last touch point',cur.touch],['Money outflow',cur.outflow],['NPS',cur.npsType + ' (score ' + cur.npsScore + ')'],['Wallet income',cur.wallet],['Retention offer',cur.offer],['Client type',cur.type],['Segment',cur.seg]].map(([k,v]) => ({ k, v })) };
+
+    // offers screen (reused)
+    const offerTiles = M.d.offersAll.map(o => ({ offer: o.offer === 'None' ? 'No offer' : o.offer, rate:o.rate + '%', w:o.rate + '%', fill: o.offer === 'None' ? t.neutral : t.blue, sub: o.n.toLocaleString() + ' clients, ' + o.activeNow.toLocaleString() + ' still active' }));
+    const offerGrid = ['None','Portfolio Review','Special Advisory Fee'].map(o => ({ offer: o === 'None' ? 'No offer' : o, cells: ['High Net Worth','Mass Affluent','Millennial','New'].map(s => { const r = M.d.offers.find(x => x.offer === o && x.seg === s); return { rate: r.rate + '%', n: r.n.toLocaleString() }; }) }));
+
+    // lost screen (reused)
+    const mo = M.d.monthly, lmax = 140;
+    const lostBars = mo.map((m, i) => { const h = m.attr / lmax * 160; const x = 48 + i * 36.6; const [y, mm] = m.m.split('-'); return { x, cx:x + 14, y:180 - h, h, op: m.m >= '2026-08' ? 0.35 : 1, label: (+mm === 1 || i === 0) ? MON[+mm-1] + ' ' + y.slice(2) : ['J','F','M','A','M','J','J','A','S','O','N','D'][+mm-1], tip: m.m + ': ' + m.attr + ' clients left, ' + fmtM(m.lostAUM) + ' AUM lost' }; });
+    const lostGrid = [50,100].map(v => ({ y:180 - v / lmax * 160, ty:184 - v / lmax * 160, v:String(v) }));
+    const lostKpis = [ { label:'Clients who left', value: lostN.toLocaleString(), sub: (lostN / M.C.length * 100).toFixed(1) + '% of all ' + nRowsL + ' clients' + (lostNoDate ? '. ' + lostNoDate + ' has no date or amount' : '') }, { label:'AUM lost', value:fmtM(M.d.meta.lostAUM), sub:'Attrition (Total), a fixed 20% of AUM' }, { label:'Median days to leave', value:String(M.d.daysToAttr.median), sub:'middle half: 26 to 73 days' }, { label:'Left within 120 days', value:'99.3%', sub:'2,056 of 2,071 with valid dates' } ];
+    const dmax = Math.max(...M.d.daysToAttr.bins.map(b => b.n));
+    const daysBars = M.d.daysToAttr.bins.map(b => ({ b:b.b, n:b.n, w: (b.n / dmax * 100) + '%' }));
+    const lostAll = M.C.filter(c => c.att && c.lost != null).sort((a, b) => b.lost - a.lost);
+    const lper = 8, lpages = Math.ceil(lostAll.length / lper), lp = Math.min(st.lostPage, lpages - 1);
+    const lostRows = lostAll.slice(lp * lper, lp * lper + lper).map((c, k) => ({ rank: (lp * lper + k + 1).toLocaleString(), name:c.name, seg:c.seg, lostL:fmtK(c.lost), days: c.attr ? Math.round((new Date(c.attr) - new Date(c.join)) / 864e5) : '—', attrL: dt(c.attr), open: openFullFor(c.id) }));
+
+    // agent (prototype, answers computed from data)
+    const segsAll = M.d.segments.filter(s => s.seg !== 'All');
+    const answers = [
+      { q:'Who should we call this week?', a: () => { const tp = M.win.slice().sort((a,b) => b.prob * b.aum - a.prob * a.aum).slice(0,5); return 'The most AUM at risk in the 120-day window, using past departure rates for similar AUM and days since joining:\n' + tp.map((c,i) => (i+1) + '. ' + c.name + ', ' + fmtK(c.aum) + ', day ' + c.age + ', ' + pct(c.prob) + ' chance').join('\n'); }, f:'Fields: Join Date, Attrit?, AUM, Client. Risk table from clients who joined before 1 Jun 2026.' },
+      { q:'Do retention offers work?', a: () => 'Not in this data. Attrition was 45.1% with a Portfolio Review, 40.2% with a Special Advisory Fee and 41.6% with no offer. Offers have no date, so the data can\'t show whether they came before a client left.', f:'Fields: Retention Offer, Attrit?. All 5,000 clients.' },
+      { q:'Which segment lost the most AUM?', a: () => segsAll.slice().sort((a,b) => b.lostAUM - a.lostAUM).map(s => s.seg + ': ' + fmtM(s.lostAUM) + ' (' + s.attrited + ' clients)').join('\n') + '\nHigh Net Worth loses the most because it is the largest segment. Its attrition rate (41.9%) is in line with the others.', f:'Fields: Market Segment, Attrition (Total), Attrit?' },
+      { q:'How much AUM is in the risk window?', a: () => nowS.n + ' active clients holding ' + fmtM(nowS.aum) + ' joined in the last 120 days. At past departure rates by AUM and days, about ' + Math.round(M.win.reduce((s,c)=>s+c.prob,0)) + ' of them and ' + fmtM(winRisk) + ' are at risk, because most of that AUM is in large accounts.', f:'Fields: Join Date, Attrition Date, AUM. As of 2 Nov 2026.' },
+      { q:'What predicts who leaves?', a: () => 'AUM, by a wide margin: ' + M.d.attrByAUM.map(x => x.v + ' ' + x.rate + '%').join(', ') + '. Engagement, NPS, contact recency, offers, income and tenure all sit between 40% and 46%. Caveat: if a leaver\'s AUM is what remained after withdrawals, low AUM is partly a result of leaving.', f:'Fields: AUM, Attrit? and every category field.' }
+    ];
+    const ask = i => () => { const a = answers[i]; this.setState({ chat:true, msgs: st.msgs.concat([{ me:true, text:a.q }, { me:false, text:a.a(), fields:a.f }]) }); };
+    const route = s => { s = s.toLowerCase(); if (/call|who|contact|priorit/.test(s)) return 0; if (/offer|review|fee/.test(s)) return 1; if (/segment|hnw|millennial|affluent/.test(s)) return 2; if (/window|risk|how much|first/.test(s)) return 3; if (/engag|nps|predict|why|driver|cause|aum/.test(s)) return 4; return -1; };
+    const send = () => { const txt = st.draft.trim(); if (!txt) return; const i = route(txt); const reply = i < 0 ? { me:false, text:'This prototype only answers the suggested questions. In the live build, Claude would query the WealthandAssetManagement datasource for this and show the fields it used.' } : { me:false, text:answers[i].a(), fields:answers[i].f }; this.setState({ draft:'', msgs: st.msgs.concat([{ me:true, text:txt }, reply]) }); };
+    const msgs = (st.msgs.length ? st.msgs : [{ me:false, text:'Ask about clients, offers or segments. Every answer comes from the ' + nRowsL + '-client dataset and names the fields it used.' }]).map(m => ({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : t.text }));
+
+    return Object.assign(base, {
+      loading:false, isQueue: st.screen === 'queue', isClient: st.screen === 'client', isOffers: st.screen === 'offers', isLost: st.screen === 'lost', isOverview: st.screen === 'overview', isModel: st.screen === 'model',
+      views, q: st.q, onSearch: e => this.setState({ q: e.target.value }), showResults: q.length >= 2, results, resultNote,
+      segOpts, typeOpts, bandOpts, sortOpts,
+      onSeg: e => this.setState({ seg: e.target.value, page:0, view:null, minProb:0 }), onType: e => this.setState({ type: e.target.value, page:0, view:null, minProb:0 }), onBand: e => this.setState({ band: +e.target.value, page:0, view:null, minProb:0 }), riskValue, exposureLine, highLabel, openHigh, peakTxt: t.muted, onSort: e => this.setState({ sort: e.target.value, page:0 }),
+      heroValue, heroDelta, heroNote, heroLine, heroArea, heroPts, heroGrid, heroTicks, band, ranges, tiles,
+      queue, queueNote, filtShow: filt.length ? 'inline-block' : 'none', clearFilters: () => this.setState({ seg:'All segments', type:'All client types', band:-1, minAum:0, minProb:0, view:null, page:0 }), pageNote: list.length ? 'Showing ' + (page * per + 1) + '–' + Math.min(list.length, page * per + per) + ' of ' + list.length.toLocaleString() : 'No clients match these filters',
+      prevPage: () => this.setState({ page: Math.max(0, page - 1) }), nextPage: () => this.setState({ page: Math.min(pages - 1, page + 1) }),
+      d, curveLine, curveArea, openFull: openFullFor(cur.id),
+      queueEmpty: list.length === 0, emptyTitle: st.statusF === 'mine' ? 'No clients are assigned to you yet' : 'No clients match these filters', emptyBody: st.statusF === 'mine' ? 'In a live build your book would load here from an advisor mapping table. The Advisor field in this data has 4,642 names, so it can\'t form books. For the demo, assign yourself clients with the checkboxes in All, or take the top 10.' : 'Try another status tab or clear the segment, client type and days filters.', assignShow: st.statusF === 'mine' ? 'inline-block' : 'none', assignTop: () => setCases(listAll.slice(0, 10).map(c => c.id), c => Object.assign(c, { mine:true })), showAll: () => this.setState({ statusF:'all', page:0 }),
+      ov, bt, defs, notes, statusTabs, asOfL, nRowsL, lost20L: lost20.toLocaleString(), lostAmtL: lostAmt.length.toLocaleString(), lostRange: monL(M.d.meta.attrMin) + ' to ' + asOfL, legend: [[0.8,'75%+'],[0.6,'50–74%'],[0.2,'Under 50%']].map(([p,range]) => Object.assign({ range }, tierOf(p))), legBar: t.blue, hs, caveat, goModel: go('model'), scheme: dark ? 'dark' : 'light',
+      exportCsv: () => download(list, 'retention-queue.csv'), exportPicked: () => download(list.filter(c => st.picked[c.id]).concat(pickedIds.filter(id => !list.find(c => c.id === id)).map(id => M.byId[id]).filter(Boolean)), 'retention-selected.csv'),
+      bulkOn: pickedIds.length > 0, bulkLabel: pickedIds.length + ' selected', clearPicked: () => this.setState({ picked:{} }),
+      bulkMine: () => { setCases(pickedIds, c => Object.assign(c, { mine:true })); }, bulkContacted: () => { setCases(pickedIds, c => Object.assign(c, { status: c.status === 'Not contacted' ? 'Contacted' : c.status })); }, bulkUncontacted: () => { setCases(pickedIds, c => Object.assign(c, { status: c.status === 'Contacted' ? 'Not contacted' : c.status })); },
+      allPicked: queue.length > 0 && list.slice(page * per, page * per + per).every(c => st.picked[c.id]), pickAll: e => { const on = e.target.checked; const pk = Object.assign({}, st.picked); list.slice(page * per, page * per + per).forEach(c => { pk[c.id] = on; }); this.setState({ picked: pk }); },
+      perOpts: [12, 25, 50].map(v => ({ v, sel: v === st.per })), onPer: e => this.setState({ per: +e.target.value, page:0 }),
+      outcomeOpts, fErr: st.fErr, fErrShow: st.fErr ? 'block' : 'none', fMineOn: st.fMine || st.role === 'advisor', onMine: e => this.setState({ fMine: e.target.checked }), onOutcome: e => this.setState({ fOutcome: e.target.value, fErr:'' }), fNext: st.fNext, onNext: e => this.setState({ fNext: e.target.value, fErr:'' }), fNote: st.fNote, onNote: e => this.setState({ fNote: e.target.value }), saveCall,
+      n: st.n, setN: e => this.setState({ n: +e.target.value }), covPct, covW, covLeavers, winCount, covAmt, totLeavers, covLine, covArea, covX, covY, covGrid,
+      hist, histLine, histText, histTitle, touch, dumb,
+      soon, soonTitle, cl, curve, backToQueue: go('queue'), logReview,
+      offerTiles, offerGrid, lostKpis, lostBars, lostGrid, daysBars, lostRows,
+      lostPageNote: 'Showing ' + (lp * lper + 1) + '–' + Math.min(lostAll.length, lp * lper + lper) + ' of ' + lostAll.length.toLocaleString(),
+      lostPrev: () => this.setState({ lostPage: Math.max(0, lp - 1) }), lostNext: () => this.setState({ lostPage: Math.min(lpages - 1, lp + 1) }),
+      msgs, suggest: answers.map((a, i) => ({ q:a.q, ask: ask(i) })), draft: st.draft, onDraft: e => this.setState({ draft: e.target.value }), onDraftKey: e => { if (e.key === 'Enter') send(); }, send
+    });
+  }
+}
+
+window.addEventListener('DOMContentLoaded', function () { RD.mount(Component, window.RD_TEMPLATE, document.getElementById('app'), {}); });
