@@ -224,6 +224,8 @@ class Component extends DCLogic {
     const histLine = 8 + 6 * 25.5 - 2, histText = 8 + 6 * 25.5 + 3;
     const peakN = M.win.filter(c => bandOf(c.age) === 2).length;
     const histTitle = peakN + ' clients are in the peak window right now';
+    const peakC = M.win.filter(c => bandOf(c.age) === 2), peakAum = peakC.reduce((a, c) => a + c.aum, 0), winAum = M.win.reduce((a, c) => a + c.aum, 0);
+    const peakStats = [ { label:'Share of window', value: (peakN / M.win.length * 100).toFixed(1) + '%', sub: peakN + ' of ' + M.win.length.toLocaleString() + ' clients' }, { label:'AUM held', value: fmtM(peakAum), sub: (peakAum / winAum * 100).toFixed(1) + '% of window' }, { label:'AUM per client', value: fmtK(peakAum / peakN), sub: 'Window: ' + fmtK(winAum / M.win.length) } ];
     const ad = M.d.attrByDim;
     const tl = { 'Less < 5 Days':'Last touch <5 days', 'Between 5-10 Days':'Last touch 5–10 days', 'More > 10 Days':'Last touch >10 days' };
     const touch = [{ hdr:true, label:'By AUM', mt:'0' }].concat(M.d.attrByAUM.map(x => ({ row:true, label: x.v.replace('$250K and over','$250K+').replace(/^Under /,'Under '), v: x.rate + '%', w: x.rate + '%', fill: x.rate >= 50 ? t.peak : t.neutral })))
@@ -300,7 +302,7 @@ class Component extends DCLogic {
       perOpts: [12, 25, 50].map(v => ({ v, sel: v === st.per })), onPer: e => this.setState({ per: +e.target.value, page:0 }),
       outcomeOpts, fErr: st.fErr, fErrShow: st.fErr ? 'block' : 'none', fMineOn: st.fMine || st.role === 'advisor', onMine: e => this.setState({ fMine: e.target.checked }), onOutcome: e => this.setState({ fOutcome: e.target.value, fErr:'' }), fNext: st.fNext, onNext: e => this.setState({ fNext: e.target.value, fErr:'' }), fNote: st.fNote, onNote: e => this.setState({ fNote: e.target.value }), saveCall,
       n: st.n, setN: e => this.setState({ n: +e.target.value }), covPct, covW, covLeavers, winCount, covAmt, totLeavers, covLine, covArea, covX, covY, covGrid,
-      hist, histLine, histText, histTitle, touch, dumb,
+      hist, histLine, histText, histTitle, peakStats, touch, dumb,
       soon, soonTitle, cl, curve, backToQueue: go('queue'), logReview,
       offerTiles, offerGrid, lostKpis, lostBars, lostGrid, daysBars, daysTitle, daysSub, daysNote, lostRows,
       lostPageNote: 'Showing ' + (lp * lper + 1) + '–' + Math.min(lostAll.length, lp * lper + lper) + ' of ' + lostAll.length.toLocaleString(),
