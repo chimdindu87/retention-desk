@@ -260,9 +260,9 @@ class Component extends DCLogic {
     const dBins = Array.from({ length: 13 }, (_, i) => ({ b: i < 12 ? (i * 10) + '–' + (i * 10 + 9) : '120+', n: dOk.filter(d => i < 12 ? Math.floor(d / 10) === i : d >= 120).length }));
     const dmax = Math.max(...dBins.map(b => b.n));
     const daysBars = [];
-    dBins.forEach((b, i) => { if (i === Math.min(12, Math.floor(dMed / 10))) daysBars.push({ mark:true, b: 'Day ' + dMed + ': half have left' }); daysBars.push({ row:true, b:b.b, n:b.n.toLocaleString(), w: (b.n / dmax * 100).toFixed(1) + '%' }); });
+    dBins.forEach((b, i) => { if (i === Math.min(12, Math.floor(dMed / 10))) daysBars.push({ mark:true, b: 'Day ' + dMed + ': half have left' }); daysBars.push({ row:true, b:b.b, n:b.n.toLocaleString(), pct: (b.n / dOk.length * 100).toFixed(1) + '%', w: (b.n / dmax * 100).toFixed(1) + '%' }); });
     const daysTitle = 'Half of leavers go within ' + dMed + ' days';
-    const daysSub = 'Days from joining to leaving, ' + dOk.length.toLocaleString() + ' clients with valid dates, in 10-day steps';
+    const daysSub = 'Days from joining to leaving, ' + dOk.length.toLocaleString() + ' clients with valid dates, in 10-day steps. % is the share of all ' + dOk.length.toLocaleString() + ' leavers';
     const daysNote = dNeg.toLocaleString() + ' clients have an attrition date before their join date and are left out here.';
     const lostAll = M.C.filter(c => c.att && c.lost != null).sort((a, b) => b.lost - a.lost);
     const lper = 8, lpages = Math.ceil(lostAll.length / lper), lp = Math.min(st.lostPage, lpages - 1);
