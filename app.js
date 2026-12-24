@@ -254,8 +254,16 @@ class Component extends DCLogic {
     const lostBars = mo.map((m, i) => { const h = m.attr / lmax * 160; const x = 48 + i * 36.6; const [y, mm] = m.m.split('-'); return { x, cx:x + 14, y:180 - h, h, op: m.m >= '2026-08' ? 0.35 : 1, label: (+mm === 1 || i === 0) ? MON[+mm-1] + ' ' + y.slice(2) : ['J','F','M','A','M','J','J','A','S','O','N','D'][+mm-1], tip: m.m + ': ' + m.attr + ' clients left, ' + fmtM(m.lostAUM) + ' AUM lost' }; });
     const lostGrid = [50,100].map(v => ({ y:180 - v / lmax * 160, ty:184 - v / lmax * 160, v:String(v) }));
     const lostKpis = [ { label:'Clients who left', value: lostN.toLocaleString(), sub: (lostN / M.C.length * 100).toFixed(1) + '% of all ' + nRowsL + ' clients' + (lostNoDate ? '. ' + lostNoDate + ' has no date or amount' : '') }, { label:'AUM lost', value:fmtM(M.d.meta.lostAUM), sub:'Attrition (Total), a fixed 20% of AUM' }, { label:'Median days to leave', value:String(M.d.daysToAttr.median), sub:'middle half: 26 to 73 days' }, { label:'Left within 120 days', value:'99.3%', sub:'2,056 of 2,071 with valid dates' } ];
-    const dmax = Math.max(...M.d.daysToAttr.bins.map(b => b.n));
-    const daysBars = M.d.daysToAttr.bins.map(b => ({ b:b.b, n:b.n, w: (b.n / dmax * 100) + '%' }));
+    const dAll = M.C.filter(c => c.att && c.attr && c.join).map(c => Math.round((new Date(c.attr) - new Date(c.join)) / 864e5));
+    const dOk = dAll.filter(d => d >= 0).sort((a, b) => a - b), dNeg = dAll.length - dOk.length;
+    const dMed = dOk[Math.floor((dOk.length - 1) / 2)];
+    const dBins = Array.from({ length: 13 }, (_, i) => ({ b: i < 12 ? (i * 10) + '–' + (i * 10 + 9) : '120+', n: dOk.filter(d => i < 12 ? Math.floor(d / 10) === i : d >= 120).length }));
+    const dmax = Math.max(...dBins.map(b => b.n));
+    const daysBars = [];
+    dBins.forEach((b, i) => { if (i === Math.min(12, Math.floor(dMed / 10))) daysBars.push({ mark:true, b: 'Day ' + dMed + ': half have left' }); daysBars.push({ row:true, b:b.b, n:b.n.toLocaleString(), w: (b.n / dmax * 100).toFixed(1) + '%' }); });
+    const daysTitle = 'Half of leavers go within ' + dMed + ' days';
+    const daysSub = 'Days from joining to leaving, ' + dOk.length.toLocaleString() + ' clients with valid dates, in 10-day steps';
+    const daysNote = dNeg.toLocaleString() + ' clients have an attrition date before their join date and are left out here.';
     const lostAll = M.C.filter(c => c.att && c.lost != null).sort((a, b) => b.lost - a.lost);
     const lper = 8, lpages = Math.ceil(lostAll.length / lper), lp = Math.min(st.lostPage, lpages - 1);
     const lostRows = lostAll.slice(lp * lper, lp * lper + lper).map((c, k) => ({ rank: (lp * lper + k + 1).toLocaleString(), name:c.name, seg: c.seg === 'High Net Worth' ? 'HNW' : c.seg, lostL: c.lost < 1000 ? '$' + Math.round(c.lost).toLocaleString() : fmtK(c.lost), ...(() => { const dd = c.attr ? Math.round((new Date(c.attr) - new Date(c.join)) / 864e5) : null; return dd == null || dd < 0 ? { days:'—', daysFg: t.faint, daysTip: dd == null ? 'No attrition date in the data' : 'Attrition date is before the join date in the data' } : { days: dd, daysFg: t.text, daysTip:'' }; })(), attrL: dt(c.attr), open: openFullFor(c.id) }));
@@ -294,7 +302,7 @@ class Component extends DCLogic {
       n: st.n, setN: e => this.setState({ n: +e.target.value }), covPct, covW, covLeavers, winCount, covAmt, totLeavers, covLine, covArea, covX, covY, covGrid,
       hist, histLine, histText, histTitle, touch, dumb,
       soon, soonTitle, cl, curve, backToQueue: go('queue'), logReview,
-      offerTiles, offerGrid, lostKpis, lostBars, lostGrid, daysBars, lostRows,
+      offerTiles, offerGrid, lostKpis, lostBars, lostGrid, daysBars, daysTitle, daysSub, daysNote, lostRows,
       lostPageNote: 'Showing ' + (lp * lper + 1) + '–' + Math.min(lostAll.length, lp * lper + lper) + ' of ' + lostAll.length.toLocaleString(),
       lostPrev: () => this.setState({ lostPage: Math.max(0, lp - 1) }), lostNext: () => this.setState({ lostPage: Math.min(lpages - 1, lp + 1) }),
       msgs, suggest: answers.map((a, i) => ({ q:a.q, ask: ask(i) })), draft: st.draft, onDraft: e => this.setState({ draft: e.target.value }), onDraftKey: e => { if (e.key === 'Enter') send(); }, send
