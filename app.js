@@ -217,7 +217,7 @@ class Component extends DCLogic {
     // bottom row (real)
     const bins = Array.from({ length:12 }, (_, i) => M.win.filter(c => Math.floor(c.age / 10) === i));
     const hmax = Math.max(...bins.map(b => b.length));
-    const hist = bins.map((b, i) => { const h = b.length / hmax * 186; const x = 8 + i * 25.5; return { x, cx: x + 11, y: 206 - h, h, fill: (i >= 6 && i <= 8) ? t.peak : t.neutral, label: i % 3 === 0 ? String(i * 10) : '', tip: 'Days ' + (i * 10) + '–' + (i * 10 + 9) + ': ' + b.length + ' clients, ' + fmtM(b.reduce((s,c)=>s+c.aum,0)) }; });
+    const hist = bins.map((b, i) => { const h = b.length / hmax * 186; const x = 8 + i * 25.5; return { x, cx: x + 11, y: 206 - h, h, fill: (i >= 6 && i <= 8) ? t.peak : t.neutral, label: i % 3 === 0 ? String(i * 10) : '', tip: 'Days ' + (i * 10) + '–' + (i * 10 + 9) + ': ' + b.length + ' clients (' + (b.length / M.win.length * 100).toFixed(1) + '% of the ' + M.win.length.toLocaleString() + ' in the window), ' + fmtM(b.reduce((s,c)=>s+c.aum,0)) + ' AUM' }; });
     const soonAll = M.win.filter(c => c.age >= 46 && c.age <= 59).sort((a, b) => b.prob * b.aum - a.prob * a.aum);
     const soonTitle = soonAll.length + ' clients enter the peak window in the next 14 days';
     const soon = soonAll.slice(0, 6).map(c => { const tr = tierOf(c.prob); return { name:c.name, age:c.age, inDays: 60 - c.age, risk: fmtK(c.prob * c.aum), tier: tr.l, p: pct(c.prob), bg: tr.bg, fg: tr.fg, bd: tr.bd, bw: tr.bw, pick: select(c.id) }; });
@@ -250,8 +250,8 @@ class Component extends DCLogic {
     const offerGrid = ['None','Portfolio Review','Special Advisory Fee'].map(o => ({ offer: o === 'None' ? 'No offer' : o, cells: ['High Net Worth','Mass Affluent','Millennial','New'].map(s => { const r = M.d.offers.find(x => x.offer === o && x.seg === s); return { rate: r.rate + '%', n: r.n.toLocaleString() }; }) }));
 
     // lost screen (reused)
-    const mo = M.d.monthly, lmax = 140;
-    const lostBars = mo.map((m, i) => { const h = m.attr / lmax * 160; const x = 48 + i * 36.6; const [y, mm] = m.m.split('-'); return { x, cx:x + 14, y:180 - h, h, op: m.m >= '2026-08' ? 0.35 : 1, label: (+mm === 1 || i === 0) ? MON[+mm-1] + ' ' + y.slice(2) : ['J','F','M','A','M','J','J','A','S','O','N','D'][+mm-1], tip: m.m + ': ' + m.attr + ' clients left, ' + fmtM(m.lostAUM) + ' AUM lost' }; });
+    const mo = M.d.monthly, lmax = 140, moTot = mo.reduce((a, m) => a + m.attr, 0);
+    const lostBars = mo.map((m, i) => { const h = m.attr / lmax * 160; const x = 48 + i * 36.6; const [y, mm] = m.m.split('-'); return { x, cx:x + 14, y:180 - h, h, op: m.m >= '2026-08' ? 0.35 : 1, label: (+mm === 1 || i === 0) ? MON[+mm-1] + ' ' + y.slice(2) : ['J','F','M','A','M','J','J','A','S','O','N','D'][+mm-1], tip: m.m + ': ' + m.attr + ' clients left (' + (m.attr / moTot * 100).toFixed(1) + '% of all ' + moTot.toLocaleString() + ' leavers), ' + (m.lostAUM < 1e6 ? fmtK(m.lostAUM) : fmtM(m.lostAUM)) + ' AUM lost' }; });
     const lostGrid = [50,100].map(v => ({ y:180 - v / lmax * 160, ty:184 - v / lmax * 160, v:String(v) }));
     const lostKpis = [ { label:'Clients who left', value: lostN.toLocaleString(), sub: (lostN / M.C.length * 100).toFixed(1) + '% of all ' + nRowsL + ' clients' + (lostNoDate ? '. ' + lostNoDate + ' has no date or amount' : '') }, { label:'AUM lost', value:fmtM(M.d.meta.lostAUM), sub:'Attrition (Total), a fixed 20% of AUM' }, { label:'Median days to leave', value:String(M.d.daysToAttr.median), sub:'middle half: 26 to 73 days' }, { label:'Left within 120 days', value:'99.3%', sub:'2,056 of 2,071 with valid dates' } ];
     const dAll = M.C.filter(c => c.att && c.attr && c.join).map(c => Math.round((new Date(c.attr) - new Date(c.join)) / 864e5));
