@@ -163,7 +163,7 @@ class Component extends DCLogic {
     const pickedIds = Object.keys(st.picked).filter(k => st.picked[k]).map(Number);
     const csvOf = rows => { const head = ['rank','client_id','client','segment','client_type','aum','aum_at_risk','chance_of_leaving','days_since_joining','status']; const esc = v => '"' + String(v).replace(/"/g, '""') + '"'; return [head.join(',')].concat(rows.map((c, i) => [i + 1, c.id, c.name, c.seg, c.type, Math.round(c.aum), Math.round(c.prob * c.aum), Math.round(c.prob * 100) + '%', c.age, caseOf(c.id).status].map(esc).join(','))).join('\n'); };
     const download = (rows, name) => { try { const url = URL.createObjectURL(new Blob([csvOf(rows)], { type:'text/csv' })); const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); } catch (e) {} };
-    const per = st.per, pages = Math.max(1, Math.ceil(list.length / per)), page = Math.min(st.page, pages - 1);
+    const per = 12, pages = Math.max(1, Math.ceil(list.length / per)), page = Math.min(st.page, pages - 1);
     const hs = {}; [['aum','aum'],['risk','risk'],['prob','prob'],['newest','newest']].forEach(([k]) => { const on = st.sort === k; hs[k] = { aria: on ? 'descending' : 'none', fg: on ? t.text : t.muted, fw: on ? 600 : 500, arrow: on ? (k === 'newest' ? ' ↑' : ' ↓') : '', go: () => this.setState({ sort:k, page:0 }) }; });
     const cur = (st.sel && M.byId[st.sel]) || list[0] || M.win[0];
     const tri = 'M5 0l5 9H0z', circ = 'M5 1a4 4 0 110 8 4 4 0 010-8z';
