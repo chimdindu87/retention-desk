@@ -226,8 +226,8 @@ class Component extends DCLogic {
     const histTitle = peakN + ' clients are in the peak window right now';
     const ad = M.d.attrByDim;
     const tl = { 'Less < 5 Days':'Last touch <5 days', 'Between 5-10 Days':'Last touch 5–10 days', 'More > 10 Days':'Last touch >10 days' };
-    const touch = M.d.attrByAUM.map(x => ({ label: 'AUM ' + x.v.replace('$250K and over','$250K+'), v: x.rate + '%', w: x.rate + '%', fill: x.rate >= 50 ? t.peak : t.neutral }))
-      .concat(['Less < 5 Days','Between 5-10 Days','More > 10 Days'].map(k => ad['Last Touch Point'].find(x => x.v === k)).map(x => ({ label: tl[x.v], v: x.rate + '%', w: x.rate + '%', fill: t.neutral })));
+    const touch = [{ hdr:true, label:'By AUM', mt:'0' }].concat(M.d.attrByAUM.map(x => ({ row:true, label: x.v.replace('$250K and over','$250K+').replace(/^Under /,'Under '), v: x.rate + '%', w: x.rate + '%', fill: x.rate >= 50 ? t.peak : t.neutral })))
+      .concat([{ hdr:true, label:'By days since last contact', mt:'10px' }]).concat(['Less < 5 Days','Between 5-10 Days','More > 10 Days'].map(k => ad['Last Touch Point'].find(x => x.v === k)).map(x => ({ row:true, label: { 'Less < 5 Days':'Under 5 days', 'Between 5-10 Days':'5–10 days', 'More > 10 Days':'Over 10 days' }[x.v], v: x.rate + '%', w: x.rate + '%', fill: t.neutral })));
     const pos = r => ((r - 30) / 40 * 100).toFixed(1) + '%';
     const dumb = ['High Net Worth','Mass Affluent','Millennial','New'].map(s => { const g = M.C.filter(c => c.seg === s); const no = g.filter(c => c.offer === 'None'), yes = g.filter(c => c.offer !== 'None'); const a = no.filter(c => c.att).length / no.length * 100, b = yes.filter(c => c.att).length / yes.length * 100; const lo = Math.min(a, b), hi = Math.max(a, b); return { label:s, a:pos(a), b:pos(b), lo:pos(lo), gap: ((hi - lo) / 40 * 100).toFixed(1) + '%', txt: a.toFixed(1) + '% vs ' + b.toFixed(1) + '%' }; });
 
