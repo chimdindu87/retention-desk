@@ -1,9 +1,36 @@
 /* Retention Desk: generated from the canvas source. Do not edit by hand. */
 class Component extends DCLogic {
-  constructor(p){ super(p); this.state = { theme:'light', screen:'queue', seg:'All segments', type:'All client types', band:-1, sort:'risk', page:0, lostPage:0, sel:null, q:'', chat:false, draft:'', msgs:[], cases:{}, picked:{}, statusF:'all', per:12, role:'lead', fOutcome:'', fErr:'', fMine:false, fNext:'', fNote:'', view:null, range:'all', n:120, minAum:0, minProb:0 }; this.M = null; try { if (!localStorage.getItem('rd-v3-help-seen')) { this.state.screen = 'help'; localStorage.setItem('rd-v3-help-seen', '1'); } } catch (e) {} try { const sv = JSON.parse(localStorage.getItem('rd-public-cases') || 'null'); if (sv && typeof sv === 'object') this.state.cases = sv; } catch (e) {} }
+  constructor(p){ super(p); this.state = { theme:'light', screen:'queue', seg:'All segments', type:'All client types', band:-1, sort:'risk', page:0, lostPage:0, sel:null, q:'', chat:false, draft:'', msgs:[], cases:{}, picked:{}, statusF:'all', per:12, role:'lead', fOutcome:'', fErr:'', fMine:false, fNext:'', fNote:'', sync:'', syncErr:false, apiOk:false, apiDown:false, calls7d:null, view:null, range:'all', n:120, minAum:0, minProb:0 }; this.M = null; try { if (!localStorage.getItem('rd-v3-help-seen')) { this.state.screen = 'help'; localStorage.setItem('rd-v3-help-seen', '1'); } } catch (e) {} try { const sv = JSON.parse(localStorage.getItem('rd-public-cases') || 'null'); if (sv && typeof sv === 'object') this.state.cases = sv; } catch (e) {} }
   persist(cs){ try { localStorage.setItem('rd-public-cases', JSON.stringify(cs)); } catch (e) {} return cs; }
+  // Write-back: the Worker keeps each visitor's actions for 7 days. Empty apiBase = this browser only.
+  get apiBase(){ return ''; }
+  vid(){ const mk = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => { const r0 = Math.random() * 16 | 0; return (ch === 'x' ? r0 : (r0 & 3 | 8)).toString(16); }));
+    try { let v = localStorage.getItem('rd-v3-vid'); if (!v || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(v)) { v = mk(); localStorage.setItem('rd-v3-vid', v); } return v; } catch (e) { return this._vid || (this._vid = mk()); } }
+  whenL(ms){ const d0 = new Date(ms), n0 = new Date(); return d0.toDateString() === n0.toDateString() ? d0.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) : d0.toLocaleDateString([], { month:'short', day:'numeric' }); }
+  applyEv(cs0, e){ const cs = Object.assign({}, cs0), id = e.client_id; const c = Object.assign({ status:'Not contacted', mine:false, log:[], next:'' }, cs[id] || {}); c.log = c.log.slice(); const when = this.whenL(e.created_at);
+    const map = { 'Reached, staying':'Retained', 'Reached, still at risk':'Follow-up', 'No answer':'Contacted', 'Left voicemail':'Contacted' };
+    if (e.kind === 'call') { c.status = e.follow_up && map[e.outcome] !== 'Retained' ? 'Follow-up' : map[e.outcome]; c.next = e.follow_up || ''; c.log.push({ when, outcome:e.outcome, next:e.follow_up || '', note:e.note || '' }); if (e.assign) c.mine = true; }
+    else if (e.kind === 'review') { c.status = c.status === 'Retained' ? 'Retained' : 'Follow-up'; c.log.push({ when, outcome:'Portfolio review booked', next:'', note:'' }); }
+    else if (e.kind === 'assign') c.mine = true;
+    else if (e.kind === 'contacted') { if (c.status === 'Not contacted') c.status = 'Contacted'; }
+    else if (e.kind === 'uncontacted') { if (c.status === 'Contacted') c.status = 'Not contacted'; }
+    cs[id] = c; return cs; }
+  api(method, path, body){ return fetch(this.apiBase + path, { method, headers: body ? { 'Content-Type':'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined })
+    .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok || !j.ok) throw new Error(j.error || 'The server did not answer.'); return j; })); }
+  act(ev){ const prev = this.state.cases, created_at = Date.now();
+    const cs = ev.ids.reduce((a, id) => this.applyEv(a, { client_id:id, kind:ev.kind, outcome:ev.outcome, follow_up:ev.follow_up, note:ev.note, assign:ev.assign, created_at }), prev);
+    const patch = Object.assign({ cases: this.persist(cs) }, ev.patch || {});
+    if (!this.apiBase || !this.state.apiOk) return this.setState(patch);
+    this.setState(Object.assign(patch, { sync:'Saving…', syncErr:false }));
+    const body = { vid:this.vid(), kind:ev.kind, ids:ev.ids };
+    if (ev.kind === 'call') { body.outcome = ev.outcome; if (ev.follow_up) body.follow_up = ev.follow_up; if (ev.note) body.note = ev.note; body.assign = !!ev.assign; }
+    this.api('POST', '/events', body).then(j => { this.setState({ calls7d:j.calls_7d, sync:'Saved', syncErr:false }); clearTimeout(this._syncT); this._syncT = setTimeout(() => { if (!this.state.syncErr) this.setState({ sync:'' }); }, 3000); })
+      .catch(e => this.setState({ cases: this.persist(prev), sync:'Not saved: ' + e.message, syncErr:true })); }
+  loadRemote(){ if (!this.apiBase) return;
+    this.api('GET', '/events?vid=' + this.vid()).then(j => { const cs = j.events.reduce((a, e) => this.applyEv(a, e), {}); this.setState({ cases: this.persist(cs), apiOk:true }); }).catch(() => this.setState({ apiOk:false, apiDown:true }));
+    this.api('GET', '/stats').then(j => this.setState({ calls7d:j.calls_7d })).catch(() => {}); }
   componentDidMount(){
-    Promise.resolve(window.RD_DATA).then(d => { this.M = this.prep(d); this.forceUpdate(); });
+    Promise.resolve(window.RD_DATA).then(d => { this.M = this.prep(d); this.forceUpdate(); this.loadRemote(); });
   }
   prep(d){
     const L = d.lookups, asof = new Date((d.meta.asOf || '2026-11-02') + 'T00:00:00Z');
@@ -37,7 +64,7 @@ class Component extends DCLogic {
     const B = { role:'help/s1-role.png', ov:'help/s2-overview.png', risk:'help/s3-risk.png', queue:'help/s3-queue.png', client:'help/s4-client.png', log:'help/s5-log.png', cov:'help/s6-coverage.png', ask:'help/s7-ask.png' };
     const D = { role:'help/dark/s1-role.png', ov:'help/dark/s2-overview.png', risk:'help/dark/s3-risk.png', queue:'help/dark/s3-queue.png', client:'help/dark/s4-client.png', log:'help/dark/s5-log.png', cov:'help/dark/s6-coverage.png', ask:'help/dark/s7-ask.png' };
     const HI = dark ? D : B;
-    Object.assign(base, { helpOn: onHelp ? 'page' : 'false', helpBg: onHelp ? s.navActive : 'transparent', helpEdge: onHelp ? 'inset 2px 0 0 ' + s.primary : 'none', toggleHelp: helpGo('help'), helpStart: helpGo('queue', { statusF:'all', page:0 }),
+    Object.assign(base, { helpSaveNote: st.apiOk ? 'calls are saved for 7 days, and only you can see yours.' : 'calls are saved in this browser only.', helpLine: dark ? '#3D4A5C' : '#B4BBC5', helpOn: onHelp ? 'page' : 'false', helpBg: onHelp ? s.navActive : 'transparent', helpEdge: onHelp ? 'inset 2px 0 0 ' + s.primary : 'none', toggleHelp: helpGo('help'), helpStart: helpGo('queue', { statusF:'all', page:0 }),
       helpSteps: [
         ['role', 'The sidebar with the Viewing as (demo) menu set to Team lead', 'Choose who you are', 'Use “Viewing as (demo)” at the top of the sidebar to pick a role. Team leads see the whole queue, Advisors see clients that are assigned to them, and Executives start on Firm Overview.', '', null],
         ['ov', 'Firm Overview with active AUM over time and AUM joined and lost', 'See how the firm is doing', 'Firm Overview shows active AUM over time, the AUM that joined and left, and how many new clients are still with us at day 120.', 'Open Firm Overview', helpGo('overview')],
@@ -59,7 +86,7 @@ class Component extends DCLogic {
     const crumbs = { overview:['Retention / Firm Overview','How the firm is doing'], model:['Retention / Model & Data','Can we trust the risk scores?'], help:['Retention / How to Use','How to use Retention Desk'], queue:['Retention / Risk Queue','Clients at risk of leaving'], client:['Retention / Client 360','Client record'], offers:['Retention / Offers','Do retention offers work?'], lost:['Retention / Lost Clients','Clients who left'] };
     Object.assign(base, { crumb: crumbs[st.screen][0], title: crumbs[st.screen][1] });
     const M = this.M;
-    if (!M) return Object.assign(base, { firm:[], isOverview:false, isHelp:false, isModel:false, roleOpts:[], roleName:'', roleSub:'', loading:true, isQueue:false, isClient:false, isOffers:false, isLost:false, views:[], legend:[], qMinH:712, nRowsL:'5,000', asOfL:'', lostRange:'', lost20L:'', lostAmtL:'', legBar:'transparent', q:st.q, onSearch:()=>{}, showResults:false, results:[], resultNote:'', msgs:[], suggest:[], draft:'', onDraft:()=>{}, onDraftKey:()=>{}, send:()=>{} });
+    if (!M) return Object.assign(base, { firm:[], isOverview:false, isHelp:false, isModel:false, roleOpts:[], roleName:'', roleSub:'', loading:true, isQueue:false, isClient:false, isOffers:false, isLost:false, views:[], legend:[], qMinH:664, nRowsL:'5,000', asOfL:'', lostRange:'', lost20L:'', lostAmtL:'', legBar:'transparent', q:st.q, onSearch:()=>{}, showResults:false, results:[], resultNote:'', msgs:[], suggest:[], draft:'', onDraft:()=>{}, onDraftKey:()=>{}, send:()=>{} });
 
     const fmtM = v => '$' + (v / 1e6).toFixed(1) + 'M';
     const firmActive = M.C.filter(c => !c.att);
@@ -214,13 +241,15 @@ class Component extends DCLogic {
       fields: [['Engagement',cur.eng],['Last touch point',cur.touch.replace('Less < 5 Days','Under 5 days').replace('Between 5-10 Days','5–10 days').replace('More > 10 Days','Over 10 days')],['Money outflow',cur.outflow.replace(' Percent','%').replace('Between ','').replace('Less than ','Under ').replace('More than ','Over ')],['Wallet income',cur.wallet],['Retention offer',cur.offer],['Advisor',cur.advisor]].map(([k,v]) => ({ k, v })), };
     const curCase = caseOf(cur.id);
     d.status = curCase.status; d.stFg = stStyle(curCase.status).fg;
+    d.actCount1 = curCase.log.length > 1 ? curCase.log.length + ' calls, latest shown' : (curCase.log.length ? '1 call' : '');
     d.actCount = curCase.log.length ? (curCase.log.length === 1 ? '1 call' : curCase.log.length + ' calls, latest 2 shown') : '';
     d.activity = curCase.log.length ? curCase.log.slice().reverse().slice(0, 2).map(x => ({ when: x.when, what: x.outcome, sub: [x.next ? 'Follow up ' + dt(x.next) : '', x.note].filter(Boolean).join('. ') || 'No note' })) : [{ when:'—', what:'No calls logged yet', sub:'Joined ' + dt(cur.join) + ' (from the dataset)' }];
     const outcomeMap = { 'Reached, staying':'Retained', 'Reached, still at risk':'Follow-up', 'No answer':'Contacted', 'Left voicemail':'Contacted' };
     const outcomeOpts = [{ v:'', label:'Choose outcome' }].concat(Object.keys(outcomeMap).map(v => ({ v, label:v }))).map(o => Object.assign(o, { sel: o.v === st.fOutcome }));
-    const saveCall = () => { if (!st.fOutcome) return this.setState({ fErr:'Choose an outcome first.' }); if (st.fOutcome === 'Reached, still at risk' && !st.fNext) return this.setState({ fErr:'Add a follow-up date for a client who is still at risk.' }); const when = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }); const entry = { when, outcome: st.fOutcome, next: st.fNext, note: st.fNote.trim() }; const cs = Object.assign({}, st.cases); const old = Object.assign({ status:'Not contacted', mine:false, log:[], next:'' }, cs[cur.id] || {}); cs[cur.id] = Object.assign(old, { status: st.fNext && outcomeMap[st.fOutcome] !== 'Retained' ? 'Follow-up' : outcomeMap[st.fOutcome], next: st.fNext, log: old.log.concat(entry), mine: old.mine || st.fMine || st.role === 'advisor' }); this.setState({ cases: this.persist(cs), fNote:'', fNext:'', fOutcome:'', fErr:'', fMine:false }); };
+    const saveCall = () => { if (!st.fOutcome) return this.setState({ fErr:'Choose an outcome first.' }); if (st.fOutcome === 'Reached, still at risk' && !st.fNext) return this.setState({ fErr:'Add a follow-up date for a client who is still at risk.' });
+      this.act({ kind:'call', ids:[cur.id], outcome:st.fOutcome, follow_up:st.fNext, note:st.fNote, assign: !!(st.fMine || st.role === 'advisor'), patch:{ fNote:'', fNext:'', fOutcome:'', fErr:'', fMine:false } }); };
 
-    const logReview = () => setCases([cur.id], c0 => Object.assign(c0, { status: c0.status === 'Retained' ? 'Retained' : 'Follow-up', log: c0.log.concat({ when: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }), outcome:'Portfolio review booked', next:'', note:'' }) }));
+    const logReview = () => this.act({ kind:'review', ids:[cur.id] });
     // coverage planner (arithmetic only)
     const byRisk = M.win.slice().sort((a, b) => b.prob * b.aum - a.prob * a.aum);
     const totRisk = byRisk.reduce((s, c) => s + c.prob * c.aum, 0);
@@ -314,14 +343,15 @@ class Component extends DCLogic {
       queue, queueNote, filtShow: filt.length ? 'inline-block' : 'none', clearFilters: () => this.setState({ seg:'All segments', type:'All client types', band:-1, minAum:0, minProb:0, view:null, page:0 }), pageNote: list.length ? 'Showing ' + (page * per + 1) + '–' + Math.min(list.length, page * per + per) + ' of ' + list.length.toLocaleString() : 'No clients match these filters',
       prevPage: () => this.setState({ page: Math.max(0, page - 1) }), nextPage: () => this.setState({ page: Math.min(pages - 1, page + 1) }),
       d, curveLine, curveArea, openFull: openFullFor(cur.id),
-      queueEmpty: list.length === 0, emptyTitle: st.statusF === 'mine' ? 'No clients are assigned to you yet' : 'No clients match these filters', emptyBody: st.statusF === 'mine' ? 'In a live build your clients would load here from a table that maps clients to advisors. The Advisor field in this data has 4,642 names, so it cannot group clients. For the demo, assign clients to yourself with the checkboxes in All, or take the top 10.' : 'Try another status tab or clear the segment, client type and days filters.', assignShow: st.statusF === 'mine' ? 'inline-block' : 'none', assignTop: () => setCases(listAll.slice(0, 10).map(c => c.id), c => Object.assign(c, { mine:true })), showAll: () => this.setState({ statusF:'all', page:0 }),
-      ov, bt, defs, notes, statusTabs, qMinH: 40 + st.per * 56, asOfL, nRowsL, lost20L: lost20.toLocaleString(), lostAmtL: lostAmt.length.toLocaleString(), lostRange: monL(M.d.meta.attrMin) + ' to ' + asOfL, legend: [[0.8,'75%+'],[0.6,'50–74%'],[0.2,'Under 50%']].map(([p,range]) => Object.assign({ range }, tierOf(p))), legBar: t.blue, hs, caveat, goModel: go('model'), scheme: dark ? 'dark' : 'light',
+      queueEmpty: list.length === 0, emptyTitle: st.statusF === 'mine' ? 'No clients are assigned to you yet' : 'No clients match these filters', emptyBody: st.statusF === 'mine' ? 'In a live build your clients would load here from a table that maps clients to advisors. The Advisor field in this data has 4,642 names, so it cannot group clients. For the demo, assign clients to yourself with the checkboxes in All, or take the top 10.' : 'Try another status tab or clear the segment, client type and days filters.', assignShow: st.statusF === 'mine' ? 'inline-block' : 'none', assignTop: () => this.act({ kind:'assign', ids: listAll.slice(0, 10).map(c => c.id) }), showAll: () => this.setState({ statusF:'all', page:0 }),
+      ov, bt, defs, notes, statusTabs, qMinH: 40 + st.per * 52, asOfL, nRowsL, lost20L: lost20.toLocaleString(), lostAmtL: lostAmt.length.toLocaleString(), lostRange: monL(M.d.meta.attrMin) + ' to ' + asOfL, legend: [[0.8,'75%+'],[0.6,'50–74%'],[0.2,'Under 50%']].map(([p,range]) => Object.assign({ range }, tierOf(p))), legBar: t.blue, hs, caveat, goModel: go('model'), scheme: dark ? 'dark' : 'light',
       exportCsv: () => download(list, 'retention-queue.csv'), exportPicked: () => download(list.filter(c => st.picked[c.id]).concat(pickedIds.filter(id => !list.find(c => c.id === id)).map(id => M.byId[id]).filter(Boolean)), 'retention-selected.csv'),
       bulkOn: pickedIds.length > 0, bulkLabel: pickedIds.length + ' selected', clearPicked: () => this.setState({ picked:{} }),
-      bulkMine: () => { setCases(pickedIds, c => Object.assign(c, { mine:true })); }, bulkContacted: () => { setCases(pickedIds, c => Object.assign(c, { status: c.status === 'Not contacted' ? 'Contacted' : c.status })); }, bulkUncontacted: () => { setCases(pickedIds, c => Object.assign(c, { status: c.status === 'Contacted' ? 'Not contacted' : c.status })); },
+      bulkMine: () => { if (pickedIds.length) this.act({ kind:'assign', ids:pickedIds.slice(0, 60) }); }, bulkContacted: () => { if (pickedIds.length) this.act({ kind:'contacted', ids:pickedIds.slice(0, 60) }); }, bulkUncontacted: () => { if (pickedIds.length) this.act({ kind:'uncontacted', ids:pickedIds.slice(0, 60) }); },
       allPicked: queue.length > 0 && list.slice(page * per, page * per + per).every(c => st.picked[c.id]), pickAll: e => { const on = e.target.checked; const pk = Object.assign({}, st.picked); list.slice(page * per, page * per + per).forEach(c => { pk[c.id] = on; }); this.setState({ picked: pk }); },
       perOpts: [12, 25, 50].map(v => ({ v, sel: v === st.per })), onPer: e => this.setState({ per: +e.target.value, page:0 }),
-      outcomeOpts, fErr: st.fErr, fErrShow: st.fErr ? 'block' : 'none', fMineOn: st.fMine || st.role === 'advisor', onMine: e => this.setState({ fMine: e.target.checked }), onOutcome: e => this.setState({ fOutcome: e.target.value, fErr:'' }), fNext: st.fNext, onNext: e => this.setState({ fNext: e.target.value, fErr:'' }), fNote: st.fNote, onNote: e => this.setState({ fNote: e.target.value }), saveCall,
+      outcomeOpts, fErr: st.fErr, fErrShow: st.fErr ? 'block' : 'none', fMineOn: st.fMine || st.role === 'advisor', onMine: e => this.setState({ fMine: e.target.checked }), onOutcome: e => this.setState({ fOutcome: e.target.value, fErr:'' }), fNext: st.fNext, onNext: e => this.setState({ fNext: e.target.value, fErr:'' }), fNote: st.fNote, onNoteSel: e => this.setState({ fNote: e.target.value }), noteOpts: [{ v:'', label:'No note' }].concat(['Asked for a review','Fee concern','Moving assets','No concerns raised'].map(v => ({ v, label:v }))).map(o => Object.assign(o, { sel: o.v === st.fNote })),
+      syncText: st.sync ? st.sync : (st.apiOk ? 'Saved for 7 days. Only you see your calls.' + (st.calls7d != null ? ' Visitors logged ' + st.calls7d.toLocaleString() + (st.calls7d === 1 ? ' call' : ' calls') + ' this week.' : '') : 'Saved in this browser only. The data has no contact history.'), syncFg: st.syncErr ? t.redText : t.muted, saveCall,
       n: st.n, setN: e => this.setState({ n: +e.target.value }), covPct, covW, covLeavers, winCount, covAmt, totLeavers, covLine, covArea, covX, covY, covGrid,
       hist, histLine, histText, histTitle, peakStats, touch, dumb,
       soon, soonTitle, cl, curve, backToQueue: go('queue'), logReview,

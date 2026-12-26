@@ -1,0 +1,13 @@
+name = "retention-desk-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+account_id = "86ae9ffd622a8c0a652d1da075f70896"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "retention-desk"
+database_id = "REPLACE_WITH_D1_ID"
+
+[triggers]
+crons = ["23 10 * * *"]
