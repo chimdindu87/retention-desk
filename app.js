@@ -123,17 +123,17 @@ class Component extends DCLogic {
     const okc = c => !(c.att && !c.attr) && !(c.attr && c.attr < c.join);
     const ovRaw = this._ov || (this._ov = M.d.months.map(m => { const [y, mm] = m.split('-').map(Number); let e = new Date(Date.UTC(y, mm, 0)).toISOString().slice(0,10); if (e > M.d.meta.asOf) e = M.d.meta.asOf; let aN = 0, aA = 0, inA = 0, inN = 0, outA = 0, outN = 0; M.C.forEach(c => { if (c.join <= e && (!c.attr || c.attr > e) && !(c.att && !c.attr)) { aN++; aA += c.aum; } if (c.join.slice(0,7) === m) { inN++; inA += c.aum; } if (c.attr && c.attr.slice(0,7) === m && okc(c)) { outN++; outA += c.aum; } }); return { m, aN, aA, inA, inN, outA, outN }; }));
     const ovMax = Math.ceil(Math.max(...ovRaw.map(r => r.aA)) / 2e8) * 2e8;
-    const oX = i => 56 + i * (714 / (ovRaw.length - 1)), oY = v => 228 - v / ovMax * 214;
+    const oX = i => 56 + i * (714 / (ovRaw.length - 1)), oY = v => 257 - v / ovMax * 243;
     const ovPts = ovRaw.map((r, i) => [oX(i), oY(r.aA)]);
     const last12 = ovRaw.filter(r => r.m >= '2025-11' && r.m <= '2026-10');
     const in12 = last12.reduce((s0, r) => s0 + r.inA, 0), out12 = last12.reduce((s0, r) => s0 + r.outA, 0);
     const yr = ovRaw.find(r => r.m === '2025-11'), nowO = ovRaw[ovRaw.length - 1];
-    const fMax = Math.ceil(Math.max(...ovRaw.map(r => Math.max(r.inA, r.outA))) / 2e7) * 2e7, fY = v => 279 - v / fMax * 265;
+    const fMax = Math.ceil(Math.max(...ovRaw.map(r => Math.max(r.inA, r.outA))) / 2e7) * 2e7, fY = v => 327 - v / fMax * 313;
     const tickF = (i, m) => ({ x: oX(i), label: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m.slice(5) - 1] + (m.slice(5) === '01' || i === 0 ? ' ' + m.slice(2,4) : '') });
     const qOf = j => j.slice(0,4) + ' Q' + (Math.floor((+j.slice(5,7) - 1) / 3) + 1);
     const retG = {}; M.C.filter(c => okc(c) && c.join < '2026-07-01').forEach(c => { const k = qOf(c.join); const g = retG[k] || (retG[k] = { n:0, left:0 }); g.n++; if (c.attr && (new Date(c.attr) - new Date(c.join)) / 864e5 < 120) g.left++; });
     const ov = { aumNow: fmtM(nowO.aA), aumDelta: (nowO.aA >= yr.aA ? '+' : '−') + fmtM(Math.abs(nowO.aA - yr.aA)) + ' since Nov 2025',
-      line: path(ovPts), area: path(ovPts) + ' L' + oX(ovRaw.length - 1) + ',228 L56,228 Z',
+      line: path(ovPts), area: path(ovPts) + ' L' + oX(ovRaw.length - 1) + ',257 L56,257 Z',
       pts: ovRaw.map((r, i) => ({ x: oX(i), y: oY(r.aA), tip: r.m + ': ' + r.aN.toLocaleString() + ' active clients, ' + fmtM(r.aA) })),
       grid: [0, .25, .5, .75, 1].map(k => ({ y: oY(k * ovMax), ty: oY(k * ovMax) + 4, v: '$' + Math.round(k * ovMax / 1e6) + 'M' })),
       ticks: ovRaw.map((r, i) => ({ i, m: r.m })).filter(o => (+o.m.slice(5)) % 3 === 1).map(o => tickF(o.i, o.m)),
@@ -142,7 +142,7 @@ class Component extends DCLogic {
                { label:'AUM of clients who left', period:'Nov 2025–Oct 2026', value: fmtM(out12), fg: t.text, sub: last12.reduce((s0, r) => s0 + r.outN, 0).toLocaleString() + ' clients. The data counts 20% of this as lost' } ],
       flowTitle: 'Nov 2025–Oct 2026: clients who left held ' + Math.round(out12 / in12 * 100) + '% as much AUM as clients who joined',
       b12: (() => { const a = ovRaw.findIndex(r => r.m === '2025-11'), b = ovRaw.findIndex(r => r.m === '2026-10'); return { x: oX(a) - 16, w: oX(b) - oX(a) + 32, lx: (oX(a) + oX(b)) / 2 }; })(),
-      bars: ovRaw.map((r, i) => ({ x1: oX(i) - 12, x2: oX(i) + 1, y1: fY(r.inA), h1: 279 - fY(r.inA), y2: fY(r.outA), h2: 279 - fY(r.outA), op: r.m >= '2026-08' ? 0.45 : 1, tip: r.m + ': ' + fmtM(r.inA) + ' joined, ' + fmtM(r.outA) + ' left' })),
+      bars: ovRaw.map((r, i) => ({ x1: oX(i) - 12, x2: oX(i) + 1, y1: fY(r.inA), h1: 327 - fY(r.inA), y2: fY(r.outA), h2: 327 - fY(r.outA), op: r.m >= '2026-08' ? 0.45 : 1, tip: r.m + ': ' + fmtM(r.inA) + ' joined, ' + fmtM(r.outA) + ' left' })),
       fgrid: [0, .5, 1].map(k => ({ y: fY(k * fMax), ty: fY(k * fMax) + 4, v: '$' + Math.round(k * fMax / 1e6) + 'M' })),
       fticks: ovRaw.map((r, i) => ({ i, m: r.m })).filter(o => (+o.m.slice(5)) % 3 === 1).map(o => tickF(o.i, o.m)),
       ret: Object.keys(retG).sort().map(k => { const g = retG[k], v = (g.n - g.left) / g.n; return { q:k, v: Math.round(v * 100) + '%', w: (v * 100).toFixed(1) + '%', n: g.n.toLocaleString() }; }) };
