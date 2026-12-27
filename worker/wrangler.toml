@@ -7,7 +7,7 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "retention-desk"
-database_id = "REPLACE_WITH_D1_ID"
+database_id = "0d5a6bba-83ad-449e-9fad-c98b44a2e61a"
 
 [triggers]
 crons = ["23 10 * * *"]
