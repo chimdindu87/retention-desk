@@ -360,8 +360,8 @@ class Component extends DCLogic {
     const send = () => { const txt = st.draft.trim(); if (!txt || st.asking) return;
       if (!live) { const r = local(txt) || { me:false, text:'This preview only answers the suggested questions. On the published app, Claude answers any question about this data and names the fields it used.' }; this.setState({ draft:'', msgs: st.msgs.concat([{ me:true, text:txt }, r]) }); toEnd(); return; }
       const base = st.msgs.concat([{ me:true, text:txt }]);
-      this.setState({ draft:'', asking:true, msgs: base.concat([{ me:false, text:'Claude is reading the data…', pending:true }]) }); toEnd();
-      this.api('POST', '/ask', { vid:this.vid(), q:txt })
+      this.setState({ draft:'', asking:true, msgs: base.concat([{ me:false, text:'Claude is querying the client records…', pending:true }]) }); toEnd();
+      this.api('POST', '/ask', { vid:this.vid(), q:txt, today:(d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()) })
         .then(j => { this.setState({ asking:false, askLeft:j.left, msgs: base.concat([{ me:false, text:j.answer, chart:j.chart || null, fields:(j.fields ? j.fields + '. ' : '') + 'Answered by Claude.' }]) }); toEnd(); })
         .catch(e => { this.setState({ asking:false, msgs: base.concat([{ me:false, text: e.message }]) }); toEnd(); }); };
     const msgs = (st.msgs.length ? st.msgs : [{ me:false, text:'Ask about clients, offers or segments. Every answer comes from the firm’s ' + nRowsL + ' client records and names the fields it used.' }]).map(m => Object.assign({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : (m.pending ? t.muted : t.text) }, chartView(m.chart)));

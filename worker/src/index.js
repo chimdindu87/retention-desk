@@ -70,7 +70,9 @@ Rules:
 - Answer like an analyst briefing a wealth advisor or manager: lead with the answer, then the few figures that matter. When naming clients, give AUM and the most relevant detail.
 - If the data cannot answer the question, say so in one sentence, say what the data does have, and point to the app screen that helps, if one does.
 - Say plainly when the data cannot support a claim (for example, that offers work, or why a client left). Do not add reasons, causes or background that the data does not state.
-- Refer to clients by name, not he or she.
+- Refer to clients by name. Never use he, she, his or her for a client.
+- Days since joining and chance of leaving are measured at the data date, not today. Day 0 means the client joined on the data date; never say a client joined today.
+- When a question uses relative dates (this week, next month, recently), say the exact dates you used.
 - Do not give investment, tax or legal advice.
 - Never call the data a dataset, sample or demo. It is the firm's client records.
 - Describe the app only as the screen list below says. Do not claim how a screen behaves beyond that.
@@ -142,7 +144,7 @@ async function ask(request, env, origin, now) {
   if (text.length > MAX_BODY) return fail(413, 'Request too large.', origin);
   let b; try { b = JSON.parse(text); } catch (e) { return fail(400, 'Bad JSON.', origin); }
   if (!b || typeof b !== 'object' || Array.isArray(b)) return fail(400, 'Body must be a JSON object.', origin);
-  for (const k of Object.keys(b)) if (k !== 'vid' && k !== 'q') return fail(400, 'Unknown field: ' + k.slice(0, 20), origin);
+  for (const k of Object.keys(b)) if (k !== 'vid' && k !== 'q' && k !== 'today') return fail(400, 'Unknown field: ' + k.slice(0, 20), origin);
   if (typeof b.vid !== 'string' || !VID_RE.test(b.vid)) return fail(400, 'Bad visitor id.', origin);
   const q = typeof b.q === 'string' ? b.q.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim() : '';
   if (!q) return fail(400, 'Type a question first.', origin);
@@ -165,7 +167,9 @@ async function ask(request, env, origin, now) {
   // This visitor's own logged calls, so questions like "my follow-ups" work.
   const evs = await env.DB.prepare('SELECT client_id, kind, outcome, follow_up, assign FROM events WHERE vid = ? ORDER BY created_at, id LIMIT 600').bind(b.vid).all();
   const calls = callState(evs.results || []);
-  const today = new Date(now).toISOString().slice(0, 10);
+  // The visitor's own date (their time zone), if it is within a day of the server's; otherwise the server's UTC date.
+  const utc = new Date(now).toISOString().slice(0, 10);
+  const today = typeof b.today === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(b.today) && Math.abs(Date.parse(b.today) - Date.parse(utc)) <= DAY ? b.today : utc;
   const messages = [{ role: 'user', content: q }], nums = [];
   const u = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
   let j = null, queries = 0;
