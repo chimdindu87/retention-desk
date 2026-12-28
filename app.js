@@ -367,7 +367,7 @@ class Component extends DCLogic {
       this.api('POST', '/ask', { vid:this.vid(), q:txt, today:(d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date()) })
         .then(j => { this.setState({ asking:false, askLeft:j.left, msgs: base.concat([{ me:false, text:j.answer, chart:j.chart || null, fields:(j.fields ? j.fields + '. ' : '') + 'Answered by Claude.' }]) }); toEnd(); })
         .catch(e => { this.setState({ asking:false, msgs: base.concat([{ me:false, text: e.message }]) }); toEnd(); }); };
-    const msgs = (st.msgs.length ? st.msgs : [{ me:false, text:'Ask about clients, offers or segments. Each answer lists the fields it used.' }]).map(m => Object.assign({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : (m.pending ? t.muted : t.text) }, chartView(m.chart)));
+    const msgs = st.msgs.map(m => Object.assign({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : (m.pending ? t.muted : t.text) }, chartView(m.chart)));
     const askNote = live ? 'Use plain English to ask Claude about the clients in this app. If the records don’t have the answer, it will tell you. Suggested questions get instant answers, and you can ask up to 25 questions a day.' + (st.askLeft == null ? '' : ' ' + st.askLeft + ' left today.') : 'Preview. Suggested questions are worked out from the data on this page. On the published app, Claude also answers typed questions.';
 
     return Object.assign(base, {
@@ -394,7 +394,7 @@ class Component extends DCLogic {
       offerTiles, offerGrid, lostKpis, lostBars, lostGrid, daysBars, daysTitle, daysSub, daysNote, lostRows,
       lostPageNote: 'Showing ' + (lp * lper + 1) + '–' + Math.min(lostAll.length, lp * lper + lper) + ' of ' + lostAll.length.toLocaleString(),
       lostPrev: () => this.setState({ lostPage: Math.max(0, lp - 1) }), lostNext: () => this.setState({ lostPage: Math.min(lpages - 1, lp + 1) }),
-      msgs, suggest: answers.map((a, i) => ({ q:a.q, ask: ask(i) })), draft: st.draft, onDraft: e => this.setState({ draft: e.target.value }), onDraftKey: e => { if (e.key === 'Enter') send(); }, send, askNote, askBusy: st.asking ? 'true' : 'false', askLabel: st.asking ? 'Asking…' : 'Ask'
+      msgs, suggest: answers.map((a, i) => ({ q:a.q, ask: ask(i) })), draft: st.draft, onDraft: e => this.setState({ draft: e.target.value }), onDraftKey: e => { if (e.key === 'Enter') send(); }, send, askNote, askH: (() => { try { return window.self !== window.top; } catch (e) { return true; } })() ? 'min(100%, 720px)' : '100%', noMsgs: !st.msgs.length, hasMsgs: st.msgs.length > 0, askBusy: st.asking ? 'true' : 'false', askLabel: st.asking ? 'Asking…' : 'Ask'
     });
   }
 }
