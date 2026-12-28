@@ -215,7 +215,7 @@ action:
 - "coverage": the Call Coverage Planner. Window clients ranked by AUM at risk; give calls (how many top clients get a call) or target_share (percent of AUM at risk to reach). Returns calls needed, AUM at risk and expected leavers reached.
 Filters default to ACTIVE clients. Set filters.status to ["Active","Left"] for leave rates or anything about clients who left, or ["Left"] for leavers only.
 Filters (all optional): ${Object.keys(LISTS).map(k => k + ' [' + LISTS[k].join(' | ') + ']').join('; ')}; aum_min, aum_max, days_min, days_max (days since joining), income_min, income_max, nps_score_min, nps_score_max, chance_min, chance_max (percent), tenure_min, tenure_max (advisor years); joined_from, joined_to, left_from, left_to, follow_up_from, follow_up_to (YYYY-MM-DD); in_window, peak_window, assigned_to_me, has_follow_up (true/false); name_contains, advisor_contains; client_ids.
-call_status, follow_up, assigned_to_me and calls_logged are this user's own logged calls in the app.
+call_status, follow_up, calls_logged and last_outcome come from the calls this user logged in the app; every logged call and follow-up is theirs, so "my follow-ups" or "my calls" means all of them. assigned_to_me only marks clients they assigned to themselves; use it only when the question is about assigned clients.
 Fields: ${FIELDS.join(', ')}.
 Metrics: ${METRICS.join(', ')}. leave_rate and money are computed exactly; sum_aum_at_risk and expected_leavers use active clients only.
 group_by: ${GROUPS.join(', ')}.`,
