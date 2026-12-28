@@ -345,8 +345,13 @@ class Component extends DCLogic {
         const anc = i => i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', ax = i => i === 0 ? 4 : i === n - 1 ? 296 : pts[i].x;
         const hi = c.values.indexOf(max), show = n <= 6 ? pts.map((p, i) => i) : [0, hi, n - 1].filter((v, i, a) => a.indexOf(v) === i);
         const cvals = show.map(i => ({ x: ax(i), y: pts[i].y - 8, a: anc(i), t: cfmt(c.values[i], c.unit) }));
-        const cxl = (n <= 6 ? pts.map((p, i) => i) : [0, n - 1]).map(i => ({ x: ax(i), a: anc(i), t: c.labels[i] }));
-        return Object.assign(none, { isLine:true, bw:'92%', ctitle:c.title, caria, cpts:pts, cvals, cxl, cpath:'M' + pts.map(p => p.x + ' ' + p.y).join(' L') });
+        const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const short = l => { const m = /^(\d{4})-(\d{2})$/.exec(l); return m ? MON[+m[2] - 1] + ' ' + m[1] : l.replace(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?/, '$1'); };
+        let xl = c.labels.map(short); const yr = xl.map(l => (/ (\d{4})$/.exec(l) || [])[1]);
+        const oneYr = yr[0] && yr.every(y => y === yr[0]); if (oneYr) xl = xl.map(l => l.replace(/ \d{4}$/, ''));
+        const fits = n > 1 && Math.max.apply(null, xl.map(l => l.length)) * 7.2 <= 280 / (n - 1) - 6;
+        const cxl = (fits ? pts.map((p, i) => i) : [0, n - 1]).map(i => ({ x: ax(i), a: anc(i), t: xl[i] }));
+        return Object.assign(none, { isLine:true, bw:'92%', ctitle: oneYr && c.title.indexOf(yr[0]) < 0 ? c.title + ', ' + yr[0] : c.title, caria, cpts:pts, cvals, cxl, cpath:'M' + pts.map(p => p.x + ' ' + p.y).join(' L') });
       }
       return Object.assign(none, { isBar:true, bw:'92%', ctitle:c.title, caria, rows: c.labels.map((l, i) => ({ label:l, val:cfmt(c.values[i], c.unit), w: Math.max(1, c.values[i] / max * 100).toFixed(1) + '%' })) });
     };
