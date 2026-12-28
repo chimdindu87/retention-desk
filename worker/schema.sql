@@ -21,3 +21,22 @@ CREATE TABLE IF NOT EXISTS daily (
   rows INTEGER NOT NULL DEFAULT 0,
   calls INTEGER NOT NULL DEFAULT 0
 );
+-- Ask the Data. One row per question asked, for the caps only. The question text is never stored.
+CREATE TABLE IF NOT EXISTS asks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  vid TEXT NOT NULL,
+  ip_hash TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS asks_vid ON asks (vid, created_at);
+CREATE INDEX IF NOT EXISTS asks_ip ON asks (ip_hash, created_at);
+-- Daily question count and token use, to enforce the daily cap and measure real cost.
+CREATE TABLE IF NOT EXISTS ask_daily (
+  day TEXT PRIMARY KEY,
+  n INTEGER NOT NULL DEFAULT 0,
+  in_tok INTEGER NOT NULL DEFAULT 0,
+  out_tok INTEGER NOT NULL DEFAULT 0,
+  cache_read INTEGER NOT NULL DEFAULT 0,
+  cache_write INTEGER NOT NULL DEFAULT 0,
+  errors INTEGER NOT NULL DEFAULT 0
+);
