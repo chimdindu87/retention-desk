@@ -338,25 +338,141 @@ class Component extends DCLogic {
     const route = s => { s = s.toLowerCase(); if (/call|who|contact|priorit/.test(s)) return 0; if (/offer|review|fee/.test(s)) return 1; if (/segment|hnw|millennial|affluent/.test(s)) return 2; if (/window|risk|how much|first/.test(s)) return 3; if (/engag|nps|predict|why|driver|cause|aum/.test(s)) return 4; return -1; };
     const toEnd = () => setTimeout(() => { const el = document.querySelector('aside[aria-label="Ask the data"] [aria-live]'); if (el) el.scrollTop = el.scrollHeight; }, 30);
     const cfmt = (v, u) => u === '%' ? v + '%' : u === '$M' ? '$' + v + 'M' : u === '$K' ? '$' + v + 'K' : Number(v).toLocaleString('en-US');
+    const SER = dark ? ['#5B8BC4', '#1FA77E', '#9277E8', '#D2649E'] : ['#2F6FBF', '#00A385', '#7B5BD6', '#C9539A'];
     const chartView = c => {
-      const none = { isBar:false, isLine:false, rows:[], cpts:[], cvals:[], cxl:[], cpath:'', ctitle:'', caria:'', bw:'auto' };
-      if (!c || !Array.isArray(c.values) || !c.values.length) return none;
-      const max = Math.max.apply(null, c.values) || 1, n = c.values.length;
-      const caria = c.title + ': ' + c.labels.map((l, i) => l + ' ' + cfmt(c.values[i], c.unit)).join(', ');
+      const W = 318, none = { isBar:false, isSvg:false, rows:[], crect:[], cpath:[], cdot:[], ctext:[], leg:[], hasLeg:false, cnote:'', hasNote:false, vh:150, ctitle:'', caria:'', bw:'auto' };
+      if (!c || typeof c !== 'object') return none;
+      const u = c.unit, f = v => cfmt(v, u), r1 = v => Math.round(v * 10) / 10;
+      const cut = (l, px, sz) => { const n = Math.max(3, Math.floor(px / ((sz || 11) * 0.53))); return l.length > n ? l.slice(0, n - 1) + '…' : l; };
+      const R = [], P = [], D = [], X = [];
+      const tx = (x, y, str, o) => X.push(Object.assign({ x: r1(x), y: r1(y), tip: '', sz: 11, wt: 400, f: t.muted, a: 'start' }, o || {}, { t: str }));
+      const rc = (x, y, w, h, fill, tip, o) => R.push({ x: r1(x), y: r1(y), w: r1(Math.max(w, 0)), h: r1(Math.max(h, 0)), f: fill, o: o == null ? 1 : o, tip });
+      const done = (o) => Object.assign(none, { isSvg:true, bw:'92%', crect:R, cpath:P, cdot:D, ctext:X, ctitle:c.title }, o);
+      const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const short = l => { const m = /^(\d{4})-(\d{2})$/.exec(l); return m ? MON[+m[2] - 1] + ' ' + m[1] : l.replace(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?/, '$1'); };
+      const RISK = { high: t.red, medium: t.medBar, low: t.peak };
+      const sc = (S) => { const k = S.map(s => s.name.toLowerCase().replace(/\s*(risk|tier)$/, '').trim()); return k.every(x => RISK[x]) ? k.map(x => RISK[x]) : S.map((s, i) => SER[i]); };
+      const legOf = series => { const cs = sc(series); return series.map((s, i) => ({ n: s.name, c: cs[i] })); };
+      if (c.type === 'bar' && Array.isArray(c.values)) {
+        const max = Math.max.apply(null, c.values) || 1;
+        return Object.assign(none, { isBar:true, bw:'92%', ctitle:c.title, caria: c.title + ': ' + c.labels.map((l, i) => l + ' ' + f(c.values[i])).join(', '), rows: c.labels.map((l, i) => ({ label:l, val:f(c.values[i]), w: Math.max(1, c.values[i] / max * 100).toFixed(1) + '%' })) });
+      }
       if (c.type === 'line') {
-        const pts = c.values.map((v, i) => ({ x: +(10 + (n === 1 ? 140 : i * 280 / (n - 1))).toFixed(1), y: +(112 - v / max * 88).toFixed(1), tip: c.labels[i] + ': ' + cfmt(v, c.unit) }));
-        const anc = i => i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', ax = i => i === 0 ? 4 : i === n - 1 ? 296 : pts[i].x;
-        const hi = c.values.indexOf(max), show = n <= 6 ? pts.map((p, i) => i) : [0, hi, n - 1].filter((v, i, a) => a.indexOf(v) === i);
-        const cvals = show.map(i => ({ x: ax(i), y: pts[i].y - 8, a: anc(i), t: cfmt(c.values[i], c.unit) }));
-        const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        const short = l => { const m = /^(\d{4})-(\d{2})$/.exec(l); return m ? MON[+m[2] - 1] + ' ' + m[1] : l.replace(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?/, '$1'); };
+        const S = c.series, n = c.labels.length, multi = S.length > 1, H = 150, top = 22, base = 116;
+        const max = Math.max.apply(null, [].concat.apply([], S.map(s => s.values))) || 1;
+        const xs = i => 10 + (n === 1 ? 149 : i * 298 / (n - 1)), ys = v => base - v / max * (base - top);
+        const anc = i => i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', ax = i => i === 0 ? 4 : i === n - 1 ? W - 4 : xs(i);
+        P.push({ d: 'M4 ' + base + ' L' + (W - 4) + ' ' + base, f: 'none', s: t.line, sw: 1, da: '', tip: '' });
+        S.forEach((s, k) => {
+          const col = multi ? sc(S)[k] : t.blue, pts = s.values.map((v, i) => ({ x: r1(xs(i)), y: r1(ys(v)) }));
+          P.push({ d: 'M' + pts.map(p => p.x + ' ' + p.y).join(' L'), f: 'none', s: col, sw: 2, da: '', tip: s.name });
+          pts.forEach((p, i) => D.push({ x: p.x, y: p.y, r: 3, f: col, tip: (multi ? s.name + ', ' : '') + c.labels[i] + ': ' + f(s.values[i]) }));
+        });
+        if (!multi) {
+          const v = S[0].values, hi = v.indexOf(Math.max.apply(null, v)), show = n <= 6 ? v.map((x, i) => i) : [0, hi, n - 1].filter((x, i, a) => a.indexOf(x) === i);
+          show.forEach(i => tx(ax(i), ys(v[i]) - 8, f(v[i]), { f: t.text, a: anc(i) }));
+        } else {
+          const ends = S.map((s, k) => ({ k, y: ys(s.values[n - 1]) - 8 })).sort((a, b) => a.y - b.y);
+          for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 12) ends[i].y = ends[i - 1].y + 12;
+          ends.forEach(e => tx(W - 4, Math.max(10, e.y), f(S[e.k].values[n - 1]), { f: t.text, a: 'end' }));
+        }
         let xl = c.labels.map(short); const yr = xl.map(l => (/ (\d{4})$/.exec(l) || [])[1]);
         const oneYr = yr[0] && yr.every(y => y === yr[0]); if (oneYr) xl = xl.map(l => l.replace(/ \d{4}$/, ''));
-        const fits = n > 1 && Math.max.apply(null, xl.map(l => l.length)) * 7.2 <= 280 / (n - 1) - 6;
-        const cxl = (fits ? pts.map((p, i) => i) : [0, n - 1]).map(i => ({ x: ax(i), a: anc(i), t: xl[i] }));
-        return Object.assign(none, { isLine:true, bw:'92%', ctitle: oneYr && c.title.indexOf(yr[0]) < 0 ? c.title + ', ' + yr[0] : c.title, caria, cpts:pts, cvals, cxl, cpath:'M' + pts.map(p => p.x + ' ' + p.y).join(' L') });
+        const fits = n > 1 && Math.max.apply(null, xl.map(l => l.length)) * 6.6 <= 298 / (n - 1) - 6;
+        (fits ? xl.map((l, i) => i) : [0, n - 1]).forEach(i => tx(ax(i), 134, xl[i], { a: anc(i) }));
+        return done({ vh: H, ctitle: oneYr && c.title.indexOf(yr[0]) < 0 ? c.title + ', ' + yr[0] : c.title, leg: multi ? legOf(S) : [], hasLeg: multi,
+          caria: c.title + ': ' + S.map(s => s.name + ' ' + c.labels.map((l, i) => l + ' ' + f(s.values[i])).join(', ')).join('; ') });
       }
-      return Object.assign(none, { isBar:true, bw:'92%', ctitle:c.title, caria, rows: c.labels.map((l, i) => ({ label:l, val:cfmt(c.values[i], c.unit), w: Math.max(1, c.values[i] / max * 100).toFixed(1) + '%' })) });
+      if (c.type === 'stacked' || c.type === 'grouped') {
+        const S = c.series, L = c.labels, k = S.length, CS = sc(S), LW = 108, BX = LW + 6, VW = 52, BW = W - BX - VW;
+        const tot = L.map((l, i) => S.reduce((a, s) => a + s.values[i], 0));
+        const max = (c.type === 'stacked' ? Math.max.apply(null, tot) : Math.max.apply(null, [].concat.apply([], S.map(s => s.values)))) || 1;
+        let y = 2;
+        L.forEach((l, i) => {
+          if (c.type === 'stacked') {
+            tx(0, y + 11, cut(l, LW), { f: t.text, tip: l });
+            let x = BX; S.forEach((s, j) => { const w = s.values[i] / max * BW; if (w > 0) { rc(x, y, Math.max(w - 2, 1), 14, CS[j], l + ', ' + s.name + ': ' + f(s.values[i])); x += w; } });
+            tx(W, y + 11, f(r1(tot[i])), { f: t.text, a: 'end' }); y += 22;
+          } else {
+            const h = k * 10 + (k - 1) * 2;
+            tx(0, y + h / 2 + 4, cut(l, LW), { f: t.text, tip: l });
+            S.forEach((s, j) => { const w = s.values[i] / max * BW, yy = y + j * 12; rc(BX, yy, Math.max(w, 1), 10, CS[j], l + ', ' + s.name + ': ' + f(s.values[i])); tx(BX + Math.max(w, 1) + 4, yy + 9, f(s.values[i]), { sz: 10, f: t.text }); });
+            y += h + 10;
+          }
+        });
+        const note = c.type === 'stacked' ? 'Number at the end of each bar is the total.' : '';
+        return done({ vh: Math.ceil(y), leg: legOf(S), hasLeg: true, cnote: note, hasNote: !!note,
+          caria: c.title + ': ' + L.map((l, i) => l + ' ' + S.map(s => s.name + ' ' + f(s.values[i])).join(', ')).join('; ') });
+      }
+      if (c.type === 'donut') {
+        const v = c.values, sum = v.reduce((a, b) => a + b, 0) || 1, cx = 70, cy = 72, ro = 62, ri = 38, col = i => i < 4 ? SER[i] : t.peak;
+        let a0 = -Math.PI / 2;
+        v.forEach((x, i) => {
+          const a1 = a0 + x / sum * Math.PI * 2, big = a1 - a0 > Math.PI ? 1 : 0, pt = (r, a) => r1(cx + r * Math.cos(a)) + ' ' + r1(cy + r * Math.sin(a));
+          const d = v.length === 1 ? '' : 'M' + pt(ro, a0) + ' A' + ro + ' ' + ro + ' 0 ' + big + ' 1 ' + pt(ro, a1) + ' L' + pt(ri, a1) + ' A' + ri + ' ' + ri + ' 0 ' + big + ' 0 ' + pt(ri, a0) + ' Z';
+          P.push({ d, f: col(i), s: t.panel2, sw: 2, da: '', tip: c.labels[i] + ': ' + f(x) });
+          a0 = a1;
+        });
+        const share = u !== '%', rowH = Math.min(26, 144 / v.length), y0 = 72 - rowH * v.length / 2;
+        v.forEach((x, i) => {
+          const y = y0 + i * rowH; rc(152, y + 2, 10, 10, col(i), c.labels[i]);
+          tx(168, y + 11, cut(c.labels[i], 150), { f: t.text, tip: c.labels[i] });
+          tx(168, y + 23, f(x) + (share ? ', ' + Math.round(x / sum * 100) + '%' : ''), { sz: 10 });
+        });
+        return done({ vh: 146, cnote: share ? 'Percent is each slice\'s share of the total shown.' : '', hasNote: share,
+          caria: c.title + ': ' + c.labels.map((l, i) => l + ' ' + f(v[i])).join(', ') });
+      }
+      if (c.type === 'scatter') {
+        const pts = c.points, fx = v => cfmt(v, c.xunit), fy = v => cfmt(v, c.yunit), H = 206, L0 = 44, T0 = 22, B0 = 176, R0 = W - 6;
+        const xm = Math.max.apply(null, pts.map(p => p.x)) * 1.05 || 1, ym = Math.max.apply(null, pts.map(p => p.y)) * 1.08 || 1;
+        const sx = v => L0 + v / xm * (R0 - L0), sy = v => B0 - v / ym * (B0 - T0), nice = v => v >= 100 ? Math.round(v) : r1(v);
+        P.push({ d: 'M' + L0 + ' ' + T0 + ' L' + L0 + ' ' + B0 + ' L' + R0 + ' ' + B0, f: 'none', s: t.line, sw: 1, da: '', tip: '' });
+        [0.5, 1].forEach(q => P.push({ d: 'M' + L0 + ' ' + r1(sy(ym * q / 1.08)) + ' L' + R0 + ' ' + r1(sy(ym * q / 1.08)), f: 'none', s: t.line, sw: 1, da: '2 3', tip: '' }));
+        [0, 0.5, 1].forEach(q => { const yv = nice(ym * q / 1.08); tx(L0 - 4, sy(ym * q / 1.08) + 4, fy(yv), { a: 'end', sz: 10 }); });
+        [0, 0.5, 1].forEach(q => { const xv = nice(xm * q / 1.05); tx(sx(xm * q / 1.05), B0 + 14, fx(xv), { a: q === 0 ? 'start' : q === 1 ? 'end' : 'middle', sz: 10 }); });
+        tx(0, 10, c.ytitle, { sz: 10 }); tx(R0, H - 2, c.xtitle, { a: 'end', sz: 10 });
+        pts.forEach(p => D.push({ x: r1(sx(p.x)), y: r1(sy(p.y)), r: 4, f: t.blue, tip: p.label + ': ' + c.xtitle + ' ' + fx(p.x) + ', ' + c.ytitle + ' ' + fy(p.y) }));
+        const placed = pts.map(p => [sx(p.x) - 4, sy(p.y) - 4, sx(p.x) + 4, sy(p.y) + 4]);
+        const hit = b => placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+        pts.map((p, i) => i).sort((a, b) => pts[b].y - pts[a].y).slice(0, 3).forEach(i => { const p = pts[i], x = sx(p.x), right = x > W * 0.62, lab = cut(p.label, 110, 10), w = lab.length * 5.7;
+          let y = sy(p.y) + 4, bx = () => right ? [x - 7 - w, y - 9, x - 7, y + 2] : [x + 7, y - 9, x + 7 + w, y + 2];
+          for (const dy of [0, 13, -13, 26, -26]) { y = sy(p.y) + 4 + dy; if (y > T0 && y < B0 - 2 && !hit(bx())) break; }
+          placed.push(bx()); tx(right ? x - 7 : x + 7, y, lab, { a: right ? 'end' : 'start', f: t.text, sz: 10, tip: p.label }); });
+        return done({ vh: H, cnote: 'Names shown for the three highest. Hover a dot for the client.', hasNote: pts.length > 3,
+          caria: c.title + ': ' + pts.map(p => p.label + ' ' + fx(p.x) + ' and ' + fy(p.y)).join('; ') });
+      }
+      if (c.type === 'heatmap') {
+        const rows = c.rows, cols = c.cols, V = c.values, flat = [].concat.apply([], V), lo = Math.min.apply(null, flat), hi = Math.max.apply(null, flat);
+        const LW = 100, cw = (W - LW) / cols.length, ch = 24, top = 18, dp = flat.some(v => !Number.isInteger(v)) ? 1 : 0, hf = v => cfmt(v.toFixed(dp), u);
+        cols.forEach((l, j) => tx(LW + cw * j + cw / 2, 11, cut(l, cw - 4, 10), { a: 'middle', sz: 10, tip: l }));
+        rows.forEach((l, i) => {
+          tx(0, top + i * ch + 16, cut(l, LW - 6, 11), { f: t.text, tip: l });
+          cols.forEach((cl, j) => { const v = V[i][j], q = hi > lo ? (v - lo) / (hi - lo) : 0.5, o = r1(0.12 + q * 0.88);
+            rc(LW + cw * j + 1, top + i * ch + 1, cw - 2, ch - 2, t.blue, l + ', ' + cl + ': ' + hf(v), o);
+            tx(LW + cw * j + cw / 2, top + i * ch + 16, hf(v), { a: 'middle', sz: 10, f: o > 0.55 ? '#FFFFFF' : t.text, wt: 600, tip: l + ', ' + cl + ': ' + f(v) }); });
+        });
+        return done({ vh: top + rows.length * ch + 2, cnote: 'Darker cells are higher. Lowest ' + f(lo) + ', highest ' + f(hi) + '.', hasNote: true,
+          caria: c.title + ': ' + rows.map((l, i) => l + ': ' + cols.map((cl, j) => cl + ' ' + f(V[i][j])).join(', ')).join('; ') });
+      }
+      if (c.type === 'waterfall') {
+        const v = c.values, n = v.length + 1, H = 176, top = 20, base = 146, labs = c.labels.concat(['Net change']);
+        let run = 0; const steps = v.map(x => { const a = run; run += x; return [a, run]; }); const net = run;
+        const all = [0].concat.apply([0], steps).concat([net]), mx = Math.max.apply(null, all), mn = Math.min.apply(null, all), span = (mx - mn) || 1;
+        const sy = x => top + (mx - x) / span * (base - top), slot = (W - 4) / n, bw = Math.min(52, slot * 0.62);
+        const sign = x => (x < 0 ? '−' : '+') + f(r1(Math.abs(x)));
+        P.push({ d: 'M2 ' + r1(sy(0)) + ' L' + (W - 2) + ' ' + r1(sy(0)), f: 'none', s: t.line, sw: 1, da: '', tip: '' });
+        steps.concat([[0, net]]).forEach((s, i) => {
+          const isNet = i === n - 1, x = 2 + slot * i + (slot - bw) / 2, y1 = sy(Math.max(s[0], s[1])), y2 = sy(Math.min(s[0], s[1])), d = s[1] - s[0];
+          const fill = isNet ? t.blue : d >= 0 ? t.green : t.red, lab = isNet ? (net < 0 ? '−' : '') + f(r1(Math.abs(net))) : sign(d);
+          rc(x, y1, bw, Math.max(y2 - y1, 1), fill, labs[i] + ': ' + lab);
+          tx(x + bw / 2, (d >= 0 || isNet && net >= 0) ? y1 - 5 : y2 + 12, lab, { a: 'middle', f: t.text, sz: 10, wt: 600 });
+          tx(x + bw / 2, H - 14, cut(labs[i], slot - 4), { a: 'middle', sz: 10, tip: labs[i] });
+          if (!isNet) P.push({ d: 'M' + r1(x + bw) + ' ' + r1(sy(s[1])) + ' L' + r1(x + slot) + ' ' + r1(sy(s[1])), f: 'none', s: t.muted, sw: 1, da: '2 2', tip: '' });
+        });
+        return done({ vh: H - 6, leg: [{ n: 'Adds', c: t.green }, { n: 'Subtracts', c: t.red }, { n: 'Net change', c: t.blue }], hasLeg: true,
+          caria: c.title + ': ' + c.labels.map((l, i) => l + ' ' + sign(v[i])).join(', ') + ', net change ' + f(r1(net)) });
+      }
+      return none;
     };
     const live = !!(this.apiBase && st.askOn);
     const local = txt => { const i = route(txt); return i < 0 ? null : { me:false, text:answers[i].a(), fields:answers[i].f }; };
