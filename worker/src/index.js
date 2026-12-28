@@ -71,7 +71,8 @@ function checkChart(c, nums) {
     const labels = labs(c.labels, 2, type === 'donut' ? 5 : type === 'waterfall' ? 8 : 12);
     if (!labels || !vals(c.values, unit, labels.length, type === 'waterfall')) return null;
     if (type === 'donut' && !['%', '$M', '$K', 'clients', 'number'].includes(unit)) return null;
-    return { type, title, unit, labels, values: c.values };
+    const total = type === 'waterfall' ? cText(c.total, 24) || 'Net change' : undefined;
+    return total ? { type, title, unit, labels, values: c.values, total } : { type, title, unit, labels, values: c.values };
   }
   return null;
 }
@@ -118,8 +119,8 @@ Rules:
   donut: share of one total, 2 to 5 slices. {"type":"donut","title":"AUM at risk by segment","unit":"$M","labels":["HNW","Mass Affluent"],"values":[120.4,95.1]}
   scatter: clients or groups compared on two measures, 3 to 25 points. {"type":"scatter","title":"Largest clients: AUM vs chance of leaving","xtitle":"AUM","xunit":"$K","ytitle":"Chance of leaving","yunit":"%","points":[{"label":"Ana Ruiz","x":912,"y":61.2}]}
   heatmap: a measure across two dimensions, up to 8 rows and 6 columns. {"type":"heatmap","title":"Leave rate by segment and engagement","unit":"%","rows":["HNW","New"],"cols":["Low","High"],"values":[[51.2,30.4],[48.0,28.9]]}
-  waterfall: how a total changes step by step; positive adds, negative subtracts; the app adds the net total bar. {"type":"waterfall","title":"AUM joined vs AUM lost","unit":"$M","labels":["AUM joined","AUM lost"],"values":[310.2,-198.4]}
-  unit is one of "%", "$M", "$K", "clients", "days", "calls", "number". Every value must be a figure from query results or the data (42.7 for 42.7%; 10913877 dollars becomes 10.9 with unit "$M"; 91234 dollars becomes 91 with unit "$K"; 2832 clients stays 2832). Never estimate or compute new chart values; if you need a figure for the chart, query it. Waterfall: only AUM joined and AUM lost are known; never imply market movement. Do not describe the chart in the text; the text should still answer on its own. At most one chart.
+  waterfall: how a total is built up step by step; positive adds, negative subtracts; the app draws the end bar, named by "total". {"type":"waterfall","title":"From clients joined to clients active now","unit":"clients","labels":["Clients joined","Clients who left"],"values":[5000,-2112],"total":"Active now"}
+  unit is one of "%", "$M", "$K", "clients", "days", "calls", "number". Every value must be a figure from query results or the data (42.7 for 42.7%; 10913877 dollars becomes 10.9 with unit "$M"; 91234 dollars becomes 91 with unit "$K"; 2832 clients stays 2832). Never estimate or compute new chart values; if you need a figure for the chart, query it. Waterfall: the records have no AUM at joining and no market data, so never build an AUM bridge; use client counts, or skip the waterfall. Do not describe the chart in the text; the text should still answer on its own. At most one chart.
 - End with one final line that starts with "Fields: " and names the dataset fields the answer used.
 
 ${SCREENS}

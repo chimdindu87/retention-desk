@@ -455,7 +455,7 @@ class Component extends DCLogic {
           caria: c.title + ': ' + rows.map((l, i) => l + ': ' + cols.map((cl, j) => cl + ' ' + f(V[i][j])).join(', ')).join('; ') });
       }
       if (c.type === 'waterfall') {
-        const v = c.values, n = v.length + 1, H = 176, top = 20, base = 146, labs = c.labels.concat(['Net change']);
+        const v = c.values, n = v.length + 1, H = 176, top = 20, base = 146, labs = c.labels.concat([c.total || 'Net change']);
         let run = 0; const steps = v.map(x => { const a = run; run += x; return [a, run]; }); const net = run;
         const all = [0].concat.apply([0], steps).concat([net]), mx = Math.max.apply(null, all), mn = Math.min.apply(null, all), span = (mx - mn) || 1;
         const sy = x => top + (mx - x) / span * (base - top), slot = (W - 4) / n, bw = Math.min(52, slot * 0.62);
@@ -469,8 +469,8 @@ class Component extends DCLogic {
           tx(x + bw / 2, H - 14, cut(labs[i], slot - 4), { a: 'middle', sz: 10, tip: labs[i] });
           if (!isNet) P.push({ d: 'M' + r1(x + bw) + ' ' + r1(sy(s[1])) + ' L' + r1(x + slot) + ' ' + r1(sy(s[1])), f: 'none', s: t.muted, sw: 1, da: '2 2', tip: '' });
         });
-        return done({ vh: H - 6, leg: [{ n: 'Adds', c: t.green }, { n: 'Subtracts', c: t.red }, { n: 'Net change', c: t.blue }], hasLeg: true,
-          caria: c.title + ': ' + c.labels.map((l, i) => l + ' ' + sign(v[i])).join(', ') + ', net change ' + f(r1(net)) });
+        return done({ vh: H - 6, leg: [{ n: 'Adds', c: t.green }, { n: 'Subtracts', c: t.red }, { n: c.total || 'Net change', c: t.blue }], hasLeg: true,
+          caria: c.title + ': ' + c.labels.map((l, i) => l + ' ' + sign(v[i])).join(', ') + ', ' + (c.total || 'net change') + ' ' + f(r1(net)) });
       }
       return none;
     };
