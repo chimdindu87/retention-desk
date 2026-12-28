@@ -510,7 +510,7 @@ class Component extends DCLogic {
       offerTiles, offerGrid, lostKpis, lostBars, lostGrid, daysBars, daysTitle, daysSub, daysNote, lostRows,
       lostPageNote: 'Showing ' + (lp * lper + 1) + '–' + Math.min(lostAll.length, lp * lper + lper) + ' of ' + lostAll.length.toLocaleString(),
       lostPrev: () => this.setState({ lostPage: Math.max(0, lp - 1) }), lostNext: () => this.setState({ lostPage: Math.min(lpages - 1, lp + 1) }),
-      msgs, suggest: answers.map((a, i) => ({ q:a.q, ask: ask(i) })), draft: st.draft, onDraft: e => this.setState({ draft: e.target.value }), onDraftKey: e => { if (e.key === 'Enter') send(); }, send, askNote, askH: (() => { try { return window.self !== window.top; } catch (e) { return true; } })() ? 'min(100%, 720px)' : '100%', noMsgs: !st.msgs.length, hasMsgs: st.msgs.length > 0, askBusy: st.asking ? 'true' : 'false', askLabel: st.asking ? 'Asking…' : 'Ask'
+      msgs, suggest: answers.map((a, i) => ({ q:a.q, ask: ask(i) })), draft: st.draft, onDraft: e => this.setState({ draft: e.target.value }), onDraftKey: e => { if (e.key === 'Enter') send(); }, send, askNote, askH: (() => { try { return window.self === window.top && window.innerHeight <= screen.availHeight + 2 && document.documentElement.scrollHeight <= window.innerHeight + 2; } catch (e) { return false; } })() ? '100%' : 'min(100%, 720px)', noMsgs: !st.msgs.length, hasMsgs: st.msgs.length > 0, askBusy: st.asking ? 'true' : 'false', askLabel: st.asking ? 'Asking…' : 'Ask'
     });
   }
 }
