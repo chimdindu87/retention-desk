@@ -118,9 +118,9 @@ async function ask(request, env, origin, now) {
     env.DB.prepare('SELECT n FROM ask_daily WHERE day = ?').bind(day).first(),
     env.DB.prepare('SELECT COUNT(*) AS n FROM asks WHERE vid = ? AND created_at >= ?').bind(b.vid, dayStart).first(),
     env.DB.prepare('SELECT COUNT(*) AS n FROM asks WHERE ip_hash = ? AND created_at >= ?').bind(ip, now - ASK_IP_WINDOW_MS).first()]);
-  if ((dRow ? dRow.n : 0) >= ASK_DAY_CAP) return fail(429, 'Ask the Data has reached its daily limit. It resets at midnight UTC. The suggested questions still work.', origin);
-  if (vRow.n >= ASK_VID_CAP) return fail(429, 'You have used your ' + ASK_VID_CAP + ' questions for today. The suggested questions still work.', origin);
-  if (iRow.n >= ASK_IP_CAP) return fail(429, 'Too many questions from this network. Try again in an hour.', origin);
+  if ((dRow ? dRow.n : 0) >= ASK_DAY_CAP) return fail(429, 'Ask the Data has reached its daily limit. It resets at 4pm Pacific time (5pm in summer). The suggested questions still work.', origin);
+  if (vRow.n >= ASK_VID_CAP) return fail(429, 'You have used your ' + ASK_VID_CAP + ' questions for today. They reset at 4pm Pacific time (5pm in summer). The suggested questions still work.', origin);
+  if (iRow.n >= ASK_IP_CAP) return fail(429, 'Too many questions from this network in the last hour. Try again later. The suggested questions still work.', origin);
   // Count the question before calling Claude, so a burst cannot get past the caps.
   await env.DB.batch([
     env.DB.prepare('INSERT INTO asks (vid, ip_hash, created_at) VALUES (?, ?, ?)').bind(b.vid, ip, now),
