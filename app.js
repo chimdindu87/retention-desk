@@ -1,6 +1,6 @@
 /* Retention Desk: generated from the canvas source. Do not edit by hand. */
 class Component extends DCLogic {
-  constructor(p){ super(p); this.state = { theme:'light', screen:'queue', seg:'All segments', type:'All client types', band:-1, sort:'risk', page:0, lostPage:0, sel:null, q:'', chat:false, draft:'', msgs:[], cases:{}, picked:{}, statusF:'all', per:12, role:'lead', fOutcome:'', fErr:'', fMine:false, fNext:'', fNote:'', sync:'', syncErr:false, apiOk:false, apiDown:false, calls7d:null, view:null, range:'all', n:120, minAum:0, minProb:0 }; this.M = null; try { if (!localStorage.getItem('rd-v3-help-seen')) { this.state.screen = 'help'; localStorage.setItem('rd-v3-help-seen', '1'); } } catch (e) {} try { const sv = JSON.parse(localStorage.getItem('rd-public-cases') || 'null'); if (sv && typeof sv === 'object') this.state.cases = sv; } catch (e) {} }
+  constructor(p){ super(p); this.state = { theme:'light', screen:'queue', seg:'All segments', type:'All client types', band:-1, sort:'risk', page:0, lostPage:0, sel:null, q:'', chat:false, draft:'', msgs:[], cases:{}, picked:{}, statusF:'all', per:12, role:'lead', fOutcome:'', fErr:'', fMine:false, fNext:'', fNote:'', sync:'', syncErr:false, apiOk:false, apiDown:false, calls7d:null, asking:false, askOn:false, askLeft:null, view:null, range:'all', n:120, minAum:0, minProb:0 }; this.M = null; try { if (!localStorage.getItem('rd-v3-help-seen')) { this.state.screen = 'help'; localStorage.setItem('rd-v3-help-seen', '1'); } } catch (e) {} try { const sv = JSON.parse(localStorage.getItem('rd-public-cases') || 'null'); if (sv && typeof sv === 'object') this.state.cases = sv; } catch (e) {} }
   persist(cs){ try { localStorage.setItem('rd-public-cases', JSON.stringify(cs)); } catch (e) {} return cs; }
   // Write-back: the Worker keeps each visitor's actions for 7 days. Empty apiBase = this browser only.
   get apiBase(){ try { const u = (window.RD_CONFIG && window.RD_CONFIG.apiBase) || ''; return /^https:\/\/|^http:\/\/localhost/.test(u) ? u.replace(/\/+$/, '') : ''; } catch (e) { return ''; } }
@@ -28,7 +28,8 @@ class Component extends DCLogic {
       .catch(e => this.setState({ cases: this.persist(prev), sync:'Not saved: ' + e.message, syncErr:true })); }
   loadRemote(){ if (!this.apiBase) return;
     this.api('GET', '/events?vid=' + this.vid()).then(j => { const cs = j.events.reduce((a, e) => this.applyEv(a, e), {}); this.setState({ cases: this.persist(cs), apiOk:true }); }).catch(() => this.setState({ apiOk:false, apiDown:true }));
-    this.api('GET', '/stats').then(j => this.setState({ calls7d:j.calls_7d })).catch(() => {}); }
+    this.api('GET', '/stats').then(j => this.setState({ calls7d:j.calls_7d })).catch(() => {});
+    this.api('GET', '/ask').then(j => this.setState({ askOn: !!j.on })).catch(() => {}); }
   componentDidMount(){
     Promise.resolve(window.RD_DATA).then(d => { this.M = this.prep(d); this.forceUpdate(); this.loadRemote(); });
   }
@@ -73,7 +74,7 @@ class Component extends DCLogic {
         ['client', 'Client 360 for one client with AUM, days since joining and chance of leaving', 'Know the client before we call', 'Client 360 shows their chance of leaving, where they are on the 120-day curve, the fields we have on them and similar clients.', 'Open Client 360', helpGo('client')],
         ['log', 'The Log a Call form with outcome, follow-up date, note and Save call', 'Log the call', 'You can choose the outcome, set a follow-up date, add a note and select “Save call” to log a call. If a client was reached, but is still at risk, adding a follow-up date is required. The status tabs show you who is in progress, retained or not contacted yet.', '', null],
         ['cov', 'The Call Coverage Planner with a slider and the share of AUM at risk reached', 'Check our coverage', 'The Call Coverage Planner, under the Risk Queue, shows how much AUM at risk and how many likely leavers we reach for the number of clients we call.', '', null],
-        ['ask', 'The Ask the Data panel with a question box and suggested questions', 'Ask a question', '“Ask the Data”, at the top right, answers common questions about these clients. In the live build, Claude will answer any question from the data.', '', null]
+        ['ask', 'The Ask the Data panel with a question box and suggested questions', 'Ask a question', '“Ask the Data”, at the top right, answers questions about these clients. Pick a suggested question, or type your own and Claude answers it from the data and names the fields it used.', '', null]
       ].map(([key, alt, title, body, goL, g], i) => ({ n: i + 1, img: HI[key], alt, title, body, goL, go: g || (() => {}), goShow: g ? 'inline-block' : 'none', pos: key === 'log' ? 'right top' : 'left top' })) });
     const go = s => () => this.setState({ screen:s, view:null });
     const roles = { lead:['Team lead','All clients, all advisors'], advisor:['Advisor','Clients assigned to you in this session. A real build needs a table that maps clients to advisors'], exec:['Executive','Firm Overview first'] };
@@ -330,10 +331,20 @@ class Component extends DCLogic {
       { q:'How much AUM is in the risk window?', a: () => nowS.n + ' active clients holding ' + fmtM(nowS.aum) + ' joined in the last 120 days. At past departure rates by AUM and days, about ' + Math.round(M.win.reduce((s,c)=>s+c.prob,0)) + ' of them and ' + fmtM(winRisk) + ' are at risk, because most of that AUM is in large accounts.', f:'Fields: Join Date, Attrition Date, AUM. As of 2 Nov 2026.' },
       { q:'What predicts who leaves?', a: () => 'AUM, by a wide margin: ' + M.d.attrByAUM.map(x => x.v + ' ' + x.rate + '%').join(', ') + '. Engagement, NPS, time since last contact, offers, income and tenure all sit between 40% and 46%. One caution: if a leaver’s AUM is what was left after withdrawals, low AUM is partly caused by leaving.', f:'Fields: AUM, Attrit? and every category field.' }
     ];
-    const ask = i => () => { const a = answers[i]; this.setState({ chat:true, msgs: st.msgs.concat([{ me:true, text:a.q }, { me:false, text:a.a(), fields:a.f }]) }); };
+    const ask = i => () => { const a = answers[i]; this.setState({ chat:true, msgs: st.msgs.concat([{ me:true, text:a.q }, { me:false, text:a.a(), fields:a.f }]) }); setTimeout(() => { const el = document.querySelector('aside[aria-label="Ask the data"] [aria-live]'); if (el) el.scrollTop = el.scrollHeight; }, 30); };
     const route = s => { s = s.toLowerCase(); if (/call|who|contact|priorit/.test(s)) return 0; if (/offer|review|fee/.test(s)) return 1; if (/segment|hnw|millennial|affluent/.test(s)) return 2; if (/window|risk|how much|first/.test(s)) return 3; if (/engag|nps|predict|why|driver|cause|aum/.test(s)) return 4; return -1; };
-    const send = () => { const txt = st.draft.trim(); if (!txt) return; const i = route(txt); const reply = i < 0 ? { me:false, text:'This prototype only answers the questions shown. In the live build, Claude will answer this from the WealthandAssetManagement data and show the fields it used.' } : { me:false, text:answers[i].a(), fields:answers[i].f }; this.setState({ draft:'', msgs: st.msgs.concat([{ me:true, text:txt }, reply]) }); };
-    const msgs = (st.msgs.length ? st.msgs : [{ me:false, text:'Ask about clients, offers or segments. Every answer comes from the ' + nRowsL + '-client dataset and names the fields it used.' }]).map(m => ({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : t.text }));
+    const toEnd = () => setTimeout(() => { const el = document.querySelector('aside[aria-label="Ask the data"] [aria-live]'); if (el) el.scrollTop = el.scrollHeight; }, 30);
+    const live = !!(this.apiBase && st.askOn);
+    const local = txt => { const i = route(txt); return i < 0 ? null : { me:false, text:answers[i].a(), fields:answers[i].f }; };
+    const send = () => { const txt = st.draft.trim(); if (!txt || st.asking) return;
+      if (!live) { const r = local(txt) || { me:false, text:'This preview only answers the suggested questions. On the published app, Claude answers any question about this data and names the fields it used.' }; this.setState({ draft:'', msgs: st.msgs.concat([{ me:true, text:txt }, r]) }); toEnd(); return; }
+      const base = st.msgs.concat([{ me:true, text:txt }]);
+      this.setState({ draft:'', asking:true, msgs: base.concat([{ me:false, text:'Claude is reading the data…', pending:true }]) }); toEnd();
+      this.api('POST', '/ask', { vid:this.vid(), q:txt })
+        .then(j => { this.setState({ asking:false, askLeft:j.left, msgs: base.concat([{ me:false, text:j.answer, fields:(j.fields ? j.fields + '. ' : '') + 'Answered by Claude from a fact sheet of this data.' }]) }); toEnd(); })
+        .catch(e => { const r = local(txt); this.setState({ asking:false, msgs: base.concat([{ me:false, text: e.message + (r ? '\n\nHere is the built-in answer instead:\n' + r.text : ''), fields: r ? r.fields : '' }]) }); toEnd(); }); };
+    const msgs = (st.msgs.length ? st.msgs : [{ me:false, text:'Ask about clients, offers or segments. Every answer comes from the ' + nRowsL + '-client dataset and names the fields it used.' }]).map(m => ({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : (m.pending ? t.muted : t.text) }));
+    const askNote = live ? 'Claude answers typed questions from a fact sheet built from this data, and says when the data cannot answer. Suggested questions are worked out on this page. ' + (st.askLeft == null ? '10 questions per visitor per day.' : st.askLeft + ' of 10 questions left today.') : 'Preview. Suggested questions are worked out from the data on this page. On the published app, Claude also answers typed questions.';
 
     return Object.assign(base, {
       loading:false, isQueue: st.screen === 'queue', isClient: st.screen === 'client', isOffers: st.screen === 'offers', isLost: st.screen === 'lost', isOverview: st.screen === 'overview', isHelp: onHelp, isModel: st.screen === 'model',
@@ -359,7 +370,7 @@ class Component extends DCLogic {
       offerTiles, offerGrid, lostKpis, lostBars, lostGrid, daysBars, daysTitle, daysSub, daysNote, lostRows,
       lostPageNote: 'Showing ' + (lp * lper + 1) + '–' + Math.min(lostAll.length, lp * lper + lper) + ' of ' + lostAll.length.toLocaleString(),
       lostPrev: () => this.setState({ lostPage: Math.max(0, lp - 1) }), lostNext: () => this.setState({ lostPage: Math.min(lpages - 1, lp + 1) }),
-      msgs, suggest: answers.map((a, i) => ({ q:a.q, ask: ask(i) })), draft: st.draft, onDraft: e => this.setState({ draft: e.target.value }), onDraftKey: e => { if (e.key === 'Enter') send(); }, send
+      msgs, suggest: answers.map((a, i) => ({ q:a.q, ask: ask(i) })), draft: st.draft, onDraft: e => this.setState({ draft: e.target.value }), onDraftKey: e => { if (e.key === 'Enter') send(); }, send, askNote, askBusy: st.asking ? 'true' : 'false', askLabel: st.asking ? 'Asking…' : 'Ask'
     });
   }
 }
