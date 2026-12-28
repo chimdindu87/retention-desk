@@ -65,7 +65,7 @@ Rules:
 - Plain text only: no markdown, no bold, no headings. Short numbered lists (1. 2. 3.) are fine. At most 120 words.
 - When a comparison or trend would be clearer as a chart, add one line just before the Fields line, starting with "CHART: " and followed by JSON on the same line:
   CHART: {"type":"bar","title":"Leave rate by segment","unit":"%","labels":["Mass Affluent","New"],"values":[42.7,42.5]}
-  type is "bar" for comparing groups or "line" for months in order. unit is one of "%", "$M", "$K", "clients", "days". 2 to 12 labels, one value each, copied exactly as the data shows them (42.7 for 42.7%, 10.9 for $10.9M, 2832 for 2,832). Only chart figures the data gives directly; never compute or estimate chart values. Do not describe the chart in the text; the text should still answer on its own. At most one chart.
+  type is "bar" for comparing groups or "line" for months in order (label months like May 2026). unit is one of "%", "$M", "$K", "clients", "days". 2 to 12 labels, one value each, copied exactly as the data shows them (42.7 for 42.7%, 10.9 for $10.9M, 2832 for 2,832). Only chart figures the data gives directly; never compute or estimate chart values. Do not describe the chart in the text; the text should still answer on its own. At most one chart.
 - End with one final line that starts with "Fields: " and names the dataset fields the answer used.
 
 ${SCREENS}

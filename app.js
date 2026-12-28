@@ -334,6 +334,22 @@ class Component extends DCLogic {
     const ask = i => () => { const a = answers[i]; this.setState({ chat:true, msgs: st.msgs.concat([{ me:true, text:a.q }, { me:false, text:a.a(), fields:a.f }]) }); setTimeout(() => { const el = document.querySelector('aside[aria-label="Ask the data"] [aria-live]'); if (el) el.scrollTop = el.scrollHeight; }, 30); };
     const route = s => { s = s.toLowerCase(); if (/call|who|contact|priorit/.test(s)) return 0; if (/offer|review|fee/.test(s)) return 1; if (/segment|hnw|millennial|affluent/.test(s)) return 2; if (/window|risk|how much|first/.test(s)) return 3; if (/engag|nps|predict|why|driver|cause|aum/.test(s)) return 4; return -1; };
     const toEnd = () => setTimeout(() => { const el = document.querySelector('aside[aria-label="Ask the data"] [aria-live]'); if (el) el.scrollTop = el.scrollHeight; }, 30);
+    const cfmt = (v, u) => u === '%' ? v + '%' : u === '$M' ? '$' + v + 'M' : u === '$K' ? '$' + v + 'K' : Number(v).toLocaleString('en-US');
+    const chartView = c => {
+      const none = { isBar:false, isLine:false, rows:[], cpts:[], cvals:[], cxl:[], cpath:'', ctitle:'', caria:'', bw:'auto' };
+      if (!c || !Array.isArray(c.values) || !c.values.length) return none;
+      const max = Math.max.apply(null, c.values) || 1, n = c.values.length;
+      const caria = c.title + ': ' + c.labels.map((l, i) => l + ' ' + cfmt(c.values[i], c.unit)).join(', ');
+      if (c.type === 'line') {
+        const pts = c.values.map((v, i) => ({ x: +(10 + (n === 1 ? 140 : i * 280 / (n - 1))).toFixed(1), y: +(112 - v / max * 88).toFixed(1), tip: c.labels[i] + ': ' + cfmt(v, c.unit) }));
+        const anc = i => i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', ax = i => i === 0 ? 4 : i === n - 1 ? 296 : pts[i].x;
+        const hi = c.values.indexOf(max), show = n <= 6 ? pts.map((p, i) => i) : [0, hi, n - 1].filter((v, i, a) => a.indexOf(v) === i);
+        const cvals = show.map(i => ({ x: ax(i), y: pts[i].y - 8, a: anc(i), t: cfmt(c.values[i], c.unit) }));
+        const cxl = (n <= 6 ? pts.map((p, i) => i) : [0, n - 1]).map(i => ({ x: ax(i), a: anc(i), t: c.labels[i] }));
+        return Object.assign(none, { isLine:true, bw:'92%', ctitle:c.title, caria, cpts:pts, cvals, cxl, cpath:'M' + pts.map(p => p.x + ' ' + p.y).join(' L') });
+      }
+      return Object.assign(none, { isBar:true, bw:'92%', ctitle:c.title, caria, rows: c.labels.map((l, i) => ({ label:l, val:cfmt(c.values[i], c.unit), w: Math.max(1, c.values[i] / max * 100).toFixed(1) + '%' })) });
+    };
     const live = !!(this.apiBase && st.askOn);
     const local = txt => { const i = route(txt); return i < 0 ? null : { me:false, text:answers[i].a(), fields:answers[i].f }; };
     const send = () => { const txt = st.draft.trim(); if (!txt || st.asking) return;
@@ -341,9 +357,9 @@ class Component extends DCLogic {
       const base = st.msgs.concat([{ me:true, text:txt }]);
       this.setState({ draft:'', asking:true, msgs: base.concat([{ me:false, text:'Claude is reading the data…', pending:true }]) }); toEnd();
       this.api('POST', '/ask', { vid:this.vid(), q:txt })
-        .then(j => { this.setState({ asking:false, askLeft:j.left, msgs: base.concat([{ me:false, text:j.answer, fields:(j.fields ? j.fields + '. ' : '') + 'Answered by Claude.' }]) }); toEnd(); })
+        .then(j => { this.setState({ asking:false, askLeft:j.left, msgs: base.concat([{ me:false, text:j.answer, chart:j.chart || null, fields:(j.fields ? j.fields + '. ' : '') + 'Answered by Claude.' }]) }); toEnd(); })
         .catch(e => { this.setState({ asking:false, msgs: base.concat([{ me:false, text: e.message }]) }); toEnd(); }); };
-    const msgs = (st.msgs.length ? st.msgs : [{ me:false, text:'Ask about clients, offers or segments. Every answer comes from the firm’s ' + nRowsL + ' client records and names the fields it used.' }]).map(m => ({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : (m.pending ? t.muted : t.text) }));
+    const msgs = (st.msgs.length ? st.msgs : [{ me:false, text:'Ask about clients, offers or segments. Every answer comes from the firm’s ' + nRowsL + ' client records and names the fields it used.' }]).map(m => Object.assign({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : (m.pending ? t.muted : t.text) }, chartView(m.chart)));
     const askNote = live ? 'Claude answers typed questions from the client records and says when they cannot answer. Suggested questions answer instantly. ' + (st.askLeft == null ? '10 questions per person per day.' : st.askLeft + ' of 10 questions left today.') : 'Preview. Suggested questions are worked out from the data on this page. On the published app, Claude also answers typed questions.';
 
     return Object.assign(base, {
