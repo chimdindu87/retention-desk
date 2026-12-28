@@ -23,7 +23,7 @@ const ASK_DAY_CAP = 300;      // questions per UTC day, all visitors together
 const ASK_VID_CAP = 10;       // questions per visitor per UTC day
 const ASK_IP_CAP = 20, ASK_IP_WINDOW_MS = 60 * 60 * 1000;  // questions per network per hour
 const ASK_MAX_CHARS = 500;
-const ASK_MAX_TOKENS = 450;
+const ASK_MAX_TOKENS = 2000;   // Haiku 5.5 thinks by default and thinking counts toward this limit; the answer itself is held to about 120 words by the instructions
 const SCREENS = 'Firm Overview, Risk Queue, Client 360, Retention Offers, Lost Clients, Model & Data';
 const SYSTEM = `You answer questions in the Ask the Data panel of Retention Desk, a demo retention app for a wealth management firm, built on a public sample dataset.
 
@@ -137,8 +137,9 @@ async function ask(request, env, origin, now) {
   let fields = '';
   const lines = out.split('\n'), last = lines.length ? lines[lines.length - 1].trim() : '';
   if (/^fields:/i.test(last)) { fields = 'Fields: ' + last.replace(/^fields:\s*/i, ''); out = lines.slice(0, -1).join('\n').trim(); }
+  if (j.stop_reason === 'max_tokens') out = out ? out + ' …' : '';
   if (!out) out = 'Claude did not return an answer. Try rephrasing the question.';
-  return json({ ok: true, answer: out, fields, left }, 200, origin);
+  return json({ ok: true, answer: out, fields, left, usage: { in: (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0), out: u.output_tokens || 0, cached: u.cache_read_input_tokens || 0 } }, 200, origin);
 }
 
 export default {
