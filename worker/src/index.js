@@ -45,9 +45,9 @@ function checkChart(c, nums) {
 }
 
 const ASK_MODEL = 'claude-haiku-5-5';
-const ASK_DAY_CAP = 300;      // questions per UTC day, all visitors together
-const ASK_VID_CAP = 10;       // questions per visitor per UTC day
-const ASK_IP_CAP = 20, ASK_IP_WINDOW_MS = 60 * 60 * 1000;  // questions per network per hour
+const ASK_DAY_CAP = 500;      // questions per UTC day, all visitors together
+const ASK_VID_CAP = 25;       // questions per visitor per UTC day
+const ASK_IP_CAP = 60, ASK_IP_WINDOW_MS = 60 * 60 * 1000;  // questions per network per hour
 const ASK_MAX_CHARS = 500;
 const ASK_MAX_TOKENS = 2000;   // Haiku 5.5 thinks by default and thinking counts toward this limit
 const ASK_MAX_TURNS = 4, ASK_MAX_QUERIES = 4;   // up to 3 rounds of queries, then a final answer
