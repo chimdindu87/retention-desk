@@ -342,7 +342,7 @@ class Component extends DCLogic {
       this.setState({ draft:'', asking:true, msgs: base.concat([{ me:false, text:'Claude is reading the data…', pending:true }]) }); toEnd();
       this.api('POST', '/ask', { vid:this.vid(), q:txt })
         .then(j => { this.setState({ asking:false, askLeft:j.left, msgs: base.concat([{ me:false, text:j.answer, fields:(j.fields ? j.fields + '. ' : '') + 'Answered by Claude.' }]) }); toEnd(); })
-        .catch(e => { const r = local(txt); this.setState({ asking:false, msgs: base.concat([{ me:false, text: e.message + (r ? '\n\nHere is the closest standard answer:\n' + r.text : ''), fields: r ? r.fields : '' }]) }); toEnd(); }); };
+        .catch(e => { this.setState({ asking:false, msgs: base.concat([{ me:false, text: e.message }]) }); toEnd(); }); };
     const msgs = (st.msgs.length ? st.msgs : [{ me:false, text:'Ask about clients, offers or segments. Every answer comes from the firm’s ' + nRowsL + ' client records and names the fields it used.' }]).map(m => ({ text:m.text, fields:m.fields || '', fieldsShow: m.fields ? 'block' : 'none', align: m.me ? 'flex-end' : 'flex-start', bg: m.me ? t.blue : t.panel2, fg: m.me ? '#fff' : (m.pending ? t.muted : t.text) }));
     const askNote = live ? 'Claude answers typed questions from the client records and says when they cannot answer. Suggested questions answer instantly. ' + (st.askLeft == null ? '10 questions per person per day.' : st.askLeft + ' of 10 questions left today.') : 'Preview. Suggested questions are worked out from the data on this page. On the published app, Claude also answers typed questions.';
 
